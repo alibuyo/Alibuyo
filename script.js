@@ -69,3 +69,56 @@ async function loadProducts() {
 }
 
 loadProducts();
+// Product image full-screen viewer
+document.addEventListener("click", function(event) {
+  const productImage = event.target.closest("#products-grid .product-card img");
+
+  if (!productImage) return;
+
+  const viewer = document.createElement("div");
+  viewer.className = "image-viewer";
+
+  const close = document.createElement("button");
+  close.className = "viewer-close";
+  close.textContent = "×";
+
+  const preview = document.createElement("img");
+  preview.src = productImage.src;
+  preview.alt = productImage.alt;
+
+  const controls = document.createElement("div");
+  controls.className = "viewer-controls";
+
+  const zoomOut = document.createElement("button");
+  zoomOut.textContent = "−";
+
+  const zoomIn = document.createElement("button");
+  zoomIn.textContent = "+";
+
+  let zoom = 1;
+
+  function updateZoom() {
+    preview.style.width = (90 * zoom) + "vw";
+  }
+
+  zoomIn.onclick = () => {
+    zoom = Math.min(zoom + 0.25, 3);
+    updateZoom();
+  };
+
+  zoomOut.onclick = () => {
+    zoom = Math.max(zoom - 0.25, 1);
+    updateZoom();
+  };
+
+  close.onclick = () => viewer.remove();
+
+  controls.append(zoomOut, zoomIn);
+  viewer.append(close, preview, controls);
+
+  viewer.onclick = (e) => {
+    if (e.target === viewer) viewer.remove();
+  };
+
+  document.body.appendChild(viewer);
+});
