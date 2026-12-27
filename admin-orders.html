@@ -145,7 +145,35 @@ async function loadOrders(){
       });
       card.append(complete);
     }
+    if (
+      order.status === "Pending" &&
+      order.payment_status === "Awaiting Payment" &&
+      !order.transaction_id &&
+      !order.payment_proof_path
+    ) {
+      const cancel = el("button", "Cancel Order", "reject");
 
+      cancel.onclick = async () => {
+        if (!confirm("Cancel this order and restore stock?")) return;
+
+        cancel.disabled = true;
+
+        const { data, error } = await db.rpc("cancel_order", {
+          p_order_id: order.id
+        });
+
+        if (error) {
+          alert("Cancel failed: " + error.message);
+          cancel.disabled = false;
+          return;
+        }
+
+        alert(data);
+        await loadOrders();
+      };
+
+      card.append(cancel);
+      }
     ordersArea.append(card);
   }
 }
