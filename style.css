@@ -180,3 +180,26 @@ footer p { color:var(--muted); font-size:12px; margin:0; }
   background: white;
   color: black;
 }
+/* Product action buttons */
+
+#products-grid .details-button,
+#products-grid .primary-button {
+  display: inline-block;
+  padding: 11px 14px;
+  margin: 8px 6px 5px 0;
+  border-radius: 8px;
+  text-decoration: none;
+  text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+#products-grid .details-button {
+  background: #eeeeee;
+  color: #222222;
+}
+
+#products-grid .primary-button {
+  background: #18794e;
+  color: white;
+}
