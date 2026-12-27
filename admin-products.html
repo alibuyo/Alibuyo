@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,11 +17,17 @@ label{display:block;margin-top:14px;font-weight:bold;font-size:14px}
 input,textarea,select,button{width:100%;padding:12px;margin-top:7px;border:1px solid #ddd;border-radius:6px;font-size:15px}
 textarea{min-height:100px;resize:vertical}
 button{background:#245c45;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 .logout{background:#555}
-.product{border:1px solid #e5e9e3;border-radius:8px;padding:13px;margin-top:12px;display:flex;gap:13px;align-items:center}
+.product{border:1px solid #e5e9e3;border-radius:8px;padding:13px;margin-top:12px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
 .product img{width:85px;height:85px;object-fit:cover;border-radius:6px}
-.product-info{min-width:0;overflow-wrap:anywhere}
+.product-info{min-width:0;flex:1;overflow-wrap:anywhere}
 .product-info p{margin:5px 0;color:#68716a;font-size:14px}
+.actions{display:flex;gap:8px;width:100%}
+.actions button{flex:1}
+.edit-btn{background:#2367a5}
+.delete-btn{background:#b83232}
+.cancel-btn{background:#777}
 #message{overflow-wrap:anywhere;color:#245c45}
 </style>
 </head>
@@ -34,7 +41,7 @@ button{background:#245c45;color:white;border:0;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="panel">
-<h2>Add New Product</h2>
+<h2 id="formTitle">Add New Product</h2>
 
 <form id="productForm">
 <label>Product Name</label>
@@ -59,9 +66,14 @@ button{background:#245c45;color:white;border:0;font-weight:bold;cursor:pointer}
 <textarea id="description" placeholder="Write product details"></textarea>
 
 <label>Product Photo</label>
-<input id="image" type="file" accept="image/*" required>
+<input id="image" type="file" accept="image/*">
+
+<p id="imageNote" style="font-size:13px;color:#68716a">
+For a new product, select a photo. When editing, leave empty to keep the existing photo.
+</p>
 
 <button id="saveButton" type="submit">Upload and Publish Product</button>
+<button id="cancelEdit" class="cancel-btn" type="button" style="display:none">Cancel Edit</button>
 <p id="message"></p>
 </form>
 </div>
@@ -77,134 +89,247 @@ button{background:#245c45;color:white;border:0;font-weight:bold;cursor:pointer}
 const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
 const ADMIN_ID = "f0c28cc2-ed10-4fb5-8664-a0a8a8fe1879";
+
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const message = document.getElementById("message");
 const form = document.getElementById("productForm");
+const message = document.getElementById("message");
 const saveButton = document.getElementById("saveButton");
+const productList = document.getElementById("productList");
+
+let editingProduct = null;
 
 async function checkAdmin(){
-const {data,error} = await db.auth.getUser();
-if(error || !data.user || data.user.id !== ADMIN_ID){
-window.location.href = "admin.html";
-return false;
+  const {data,error} = await db.auth.getUser();
+
+  if(error || !data.user || data.user.id !== ADMIN_ID){
+    window.location.href = "admin.html";
+    return false;
+  }
+
+  return true;
 }
-return true;
+
+function resetForm(){
+  form.reset();
+  editingProduct = null;
+  document.getElementById("formTitle").textContent = "Add New Product";
+  saveButton.textContent = "Upload and Publish Product";
+  document.getElementById("cancelEdit").style.display = "none";
+  message.textContent = "";
 }
+
+document.getElementById("cancelEdit").addEventListener("click",resetForm);
 
 async function loadProducts(){
-const list = document.getElementById("productList");
-const {data,error} = await db.from("products")
-.select("id,name,price,description,image_url,category")
-.order("created_at",{ascending:false});
+  productList.textContent = "Loading products...";
 
-if(error){
-list.textContent = "Could not load products: " + error.message;
-return;
+  const {data,error} = await db.from("products")
+    .select("id,name,price,description,image_url,category")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    productList.textContent = "Could not load products: " + error.message;
+    return;
+  }
+
+  productList.replaceChildren();
+
+  if(!data || data.length === 0){
+    productList.textContent = "No products added yet.";
+    return;
+  }
+
+  data.forEach(product=>{
+    const card = document.createElement("div");
+    card.className = "product";
+
+    const img = document.createElement("img");
+    img.src = product.image_url;
+    img.alt = product.name;
+
+    const info = document.createElement("div");
+    info.className = "product-info";
+
+    const title = document.createElement("strong");
+    title.textContent = product.name;
+
+    const price = document.createElement("p");
+    price.textContent = "PKR " + Number(product.price).toLocaleString("en-PK");
+
+    const category = document.createElement("p");
+    category.textContent = product.category || "";
+
+    info.append(title,price,category);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const editButton = document.createElement("button");
+    editButton.className = "edit-btn";
+    editButton.textContent = "Edit";
+    editButton.type = "button";
+    editButton.addEventListener("click",()=>editProduct(product));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-btn";
+    deleteButton.textContent = "Delete";
+    deleteButton.type = "button";
+    deleteButton.addEventListener("click",()=>deleteProduct(product));
+
+    actions.append(editButton,deleteButton);
+    card.append(img,info,actions);
+    productList.append(card);
+  });
 }
 
-list.replaceChildren();
+function editProduct(product){
+  editingProduct = product;
 
-if(!data.length){
-list.textContent = "No products added yet.";
-return;
+  document.getElementById("name").value = product.name;
+  document.getElementById("price").value = product.price;
+  document.getElementById("category").value = product.category || "";
+  document.getElementById("description").value = product.description || "";
+  document.getElementById("image").value = "";
+
+  document.getElementById("formTitle").textContent = "Edit Product";
+  saveButton.textContent = "Save Changes";
+  document.getElementById("cancelEdit").style.display = "block";
+
+  message.textContent = "Editing: " + product.name;
+
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
-data.forEach(product=>{
-const card = document.createElement("div");
-card.className = "product";
+async function deleteProduct(product){
+  if(!confirm("Are you sure you want to delete " + product.name + "?")) return;
 
-const img = document.createElement("img");
-img.src = product.image_url;
-img.alt = product.name;
+  if(!(await checkAdmin())) return;
 
-const info = document.createElement("div");
-info.className = "product-info";
+  message.textContent = "Deleting product...";
 
-const title = document.createElement("strong");
-title.textContent = product.name;
+  const {error} = await db.from("products")
+    .delete()
+    .eq("id",product.id);
 
-const price = document.createElement("p");
-price.textContent = "PKR " + product.price;
+  if(error){
+    message.textContent = "Delete error: " + error.message;
+    return;
+  }
 
-const category = document.createElement("p");
-category.textContent = product.category || "";
+  if(editingProduct && editingProduct.id === product.id){
+    resetForm();
+  }
 
-info.append(title,price,category);
-card.append(img,info);
-list.append(card);
-});
+  message.textContent = "Product deleted successfully!";
+  await loadProducts();
 }
 
 form.addEventListener("submit",async function(e){
-e.preventDefault();
+  e.preventDefault();
 
-saveButton.disabled = true;
-saveButton.textContent = "Uploading...";
-message.textContent = "Please wait. Your product is being uploaded.";
+  saveButton.disabled = true;
+  message.textContent = "Please wait...";
 
-try{
-if(!(await checkAdmin())) return;
+  try{
+    if(!(await checkAdmin())) return;
 
-const name = document.getElementById("name").value.trim();
-const price = Number(document.getElementById("price").value);
-const category = document.getElementById("category").value;
-const description = document.getElementById("description").value.trim();
-const file = document.getElementById("image").files[0];
+    const name = document.getElementById("name").value.trim();
+    const price = Number(document.getElementById("price").value);
+    const category = document.getElementById("category").value;
+    const description = document.getElementById("description").value.trim();
+    const file = document.getElementById("image").files[0];
 
-if(!file) throw new Error("Please select a product photo.");
-if(!file.type.startsWith("image/")) throw new Error("Please select an image file.");
-if(file.size > 5 * 1024 * 1024) throw new Error("Image must be smaller than 5 MB.");
-if(!name || !category || !Number.isFinite(price) || price < 0) throw new Error("Please enter valid product details.");
+    if(!name || !category || !Number.isFinite(price) || price < 0){
+      throw new Error("Please enter valid product details.");
+    }
 
-const {data:userData,error:userError} = await db.auth.getUser();
-if(userError || !userData.user || userData.user.id !== ADMIN_ID){
-throw new Error("Admin login required.");
-}
+    if(file){
+      if(!file.type.startsWith("image/")){
+        throw new Error("Please select an image file.");
+      }
+      if(file.size > 5 * 1024 * 1024){
+        throw new Error("Image must be smaller than 5 MB.");
+      }
+    }
 
-const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-const imagePath = userData.user.id + "/" + Date.now() + "-" + safeName;
+    const {data:userData,error:userError} = await db.auth.getUser();
 
-const {error:uploadError} = await db.storage
-.from("product-images")
-.upload(imagePath,file,{contentType:file.type,upsert:false});
+    if(userError || !userData.user || userData.user.id !== ADMIN_ID){
+      throw new Error("Admin login required.");
+    }
 
-if(uploadError) throw uploadError;
+    let imageUrl = editingProduct ? editingProduct.image_url : "";
 
-const {data:urlData} = db.storage
-.from("product-images")
-.getPublicUrl(imagePath);
+    if(file){
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const imagePath = userData.user.id + "/" + Date.now() + "-" + safeName;
 
-const {error:insertError} = await db.from("products").insert({
-name:name,
-price:price,
-description:description,
-category:category,
-image_url:urlData.publicUrl,
-is_active:true
-});
+      const {error:uploadError} = await db.storage
+        .from("product-images")
+        .upload(imagePath,file,{contentType:file.type,upsert:false});
 
-if(insertError) throw insertError;
+      if(uploadError) throw uploadError;
 
-message.textContent = "Product published successfully!";
-form.reset();
-await loadProducts();
+      const {data:urlData} = db.storage
+        .from("product-images")
+        .getPublicUrl(imagePath);
 
-}catch(error){
-message.textContent = "Error: " + error.message;
-}finally{
-saveButton.disabled = false;
-saveButton.textContent = "Upload and Publish Product";
-}
+      imageUrl = urlData.publicUrl;
+    }
+
+    if(editingProduct){
+      const changes = {
+        name:name,
+        price:price,
+        category:category,
+        description:description
+      };
+
+      if(file) changes.image_url = imageUrl;
+
+      const {error} = await db.from("products")
+        .update(changes)
+        .eq("id",editingProduct.id);
+
+      if(error) throw error;
+
+      message.textContent = "Product updated successfully!";
+    }else{
+      if(!file) throw new Error("Please select a product photo.");
+
+      const {error} = await db.from("products").insert({
+        name:name,
+        price:price,
+        category:category,
+        description:description,
+        image_url:imageUrl,
+        is_active:true
+      });
+
+      if(error) throw error;
+
+      message.textContent = "Product published successfully!";
+    }
+
+    resetForm();
+    message.textContent = editingProduct ? "Product updated successfully!" : "Product saved successfully!";
+    await loadProducts();
+
+  }catch(error){
+    message.textContent = "Error: " + error.message;
+  }finally{
+    saveButton.disabled = false;
+  }
 });
 
 document.getElementById("logout").addEventListener("click",async()=>{
-await db.auth.signOut();
-window.location.href = "admin.html";
+  await db.auth.signOut();
+  window.location.href = "admin.html";
 });
 
 checkAdmin().then(ok=>{
-if(ok) loadProducts();
+  if(ok) loadProducts();
 });
 </script>
 </body>
