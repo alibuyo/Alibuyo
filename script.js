@@ -46,13 +46,20 @@ async function loadProducts() {
 
     const price = document.createElement("p");
     price.className = "product-price";
-    price.textContent = "PKR " + Number(product.price).toLocaleString("en-PK");
+    price.textContent =
+      "PKR " + Number(product.price).toLocaleString("en-PK");
 
     const description = document.createElement("p");
     description.textContent = product.description || "";
 
     const category = document.createElement("p");
     category.textContent = product.category || "";
+
+    const detailsLink = document.createElement("a");
+    detailsLink.className = "details-button";
+    detailsLink.textContent = "View Details";
+    detailsLink.href =
+      "product.html?id=" + encodeURIComponent(product.id);
 
     const order = document.createElement("a");
     order.className = "primary-button";
@@ -63,15 +70,28 @@ async function loadProducts() {
     order.target = "_blank";
     order.rel = "noopener";
 
-    card.append(image, name, price, description, category, order);
+    card.append(
+      image,
+      name,
+      price,
+      description,
+      category,
+      detailsLink,
+      order
+    );
+
     grid.appendChild(card);
   });
 }
 
 loadProducts();
+
 // Product image full-screen viewer
+
 document.addEventListener("click", function(event) {
-  const productImage = event.target.closest("#products-grid .product-card img");
+  const productImage = event.target.closest(
+    "#products-grid .product-card img"
+  );
 
   if (!productImage) return;
 
