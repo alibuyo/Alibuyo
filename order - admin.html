@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liaqati - Manage Orders</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#f5f6f5;font-family:Arial,sans-serif;color:#222}
+header{max-width:1000px;margin:10px auto 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;color:#18794e}
+button{padding:10px 14px;border:0;border-radius:7px;background:#18794e;color:white;font-weight:bold;cursor:pointer;margin:4px}
+button:disabled{opacity:.5}
+.secondary{background:#555}
+.reject{background:#b83232}
+.card{max-width:1000px;margin:15px auto;background:white;border-radius:12px;padding:18px;box-shadow:0 2px 9px #0000000c}
+.info{line-height:1.8;overflow-wrap:anywhere}
+.status{font-weight:bold;color:#18794e}
+.proof{display:inline-block;margin:10px 0;color:#18794e;font-weight:bold}
+input{padding:10px;width:100%;max-width:300px}
+#message{max-width:1000px;margin:15px auto;line-height:1.7}
+.small{font-size:13px;color:#666}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Liaqati Orders</h1>
+  <div>
+    <button class="secondary" onclick="loadOrders()">Refresh</button>
+    <button class="secondary" onclick="location.href='admin-products.html'">Products</button>
+    <button class="reject" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div id="message">Checking admin access...</div>
+<div id="orders"></div>
+
+<script>
+const SUPABASE_URL="https://kqszuasrabyztzxveyju.supabase.co";
+const SUPABASE_KEY="sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
+const ADMIN_UID="f0c28cc2-ed10-4fb5-8664-a0a8a8fe1879";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const message=document.getElementById("message");
+const ordersArea=document.getElementById("orders");
+
+function el(tag,text,className){
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  if(className) node.className=className;
+  return node;
+}
+
+async function checkAdmin(){
+  const {data:{user},error}=await db.auth.getUser();
+  if(error || !user || user.id!==ADMIN_UID){
+    location.href="admin.html";
+    return false;
+  }
+  message.textContent="Admin access verified.";
+  await loadOrders();
+  return true;
+}
+
+async function loadOrders(){
+  message.textContent="Loading orders...";
+  ordersArea.replaceChildren();
+
+  const {data,error}=await db.from("orders")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent="Could not load orders: "+error.message;
+    return;
+  }
+
+  if(!data || data.length===0){
+    message.textContent="No orders received yet.";
+    return;
+  }
+
+  message.textContent="Total orders: "+data.length;
+
+  for(const order of data){
+    const card=el("section",undefined,"card");
+    card.append(el("h2","Order #"+order.id));
+    const info=el("div",undefined,"info");
+
+    info.append(
+      el("p","Customer: "+(order.customer_name||"")),
+      el("p","Phone: "+(order.customer_phone||"")),
+      el("p","Address: "+(order.customer_address||"")),
+      el("p","Product: "+(order.product_name||"")),
+      el("p","Unit Price: PKR "+Number(order.unit_price||0).toLocaleString("en-PK")),
+      el("p","Quantity: "+order.quantity),
+      el("p","Total: PKR "+Number(order.total_amount||0).toLocaleString("en-PK")),
+      el("p","Order Status: "+order.status,"status"),
+      el("p","Payment Status: "+(order.payment_status||"Awaiting Payment"),"status"),
+      el("p","Transaction ID: "+(order.transaction_id||"Not submitted")),
+      el("p","Date: "+(order.created_at?new Date(order.created_at).toLocaleString():""))
+    );
+    card.append(info);
+
+    if(order.payment_proof_path){
+      const proof=el("button","View Payment Screenshot");
+      proof.onclick=async()=>{
+        proof.disabled=true;
+        const {data,error}=await db.storage
+          .from("payment-proofs")
+          .createSignedUrl(order.payment_proof_path,300);
+        proof.disabled=false;
+        if(error){
+          alert("Could not open screenshot: "+error.message);
+          return;
+        }
+        window.open(data.signedUrl,"_blank");
+      };
+      card.append(proof);
+    }
+
+    if(order.payment_status==="Submitted" && order.status==="Pending"){
+      const verify=el("button","Verify Payment & Confirm Order");
+      verify.onclick=()=>updateOrder(order.id,{
+        payment_status:"Verified",
+        paid_at:new Date().toISOString(),
+        status:"Confirmed"
+      });
+
+      const reject=el("button","Reject Payment","reject");
+      reject.onclick=()=>updateOrder(order.id,{
+        payment_status:"Rejected"
+      });
+
+      card.append(verify,reject);
+    }
+
+    if(order.status==="Confirmed"){
+      const complete=el("button","Mark Completed");
+      complete.onclick=()=>updateOrder(order.id,{
+        status:"Completed"
+      });
+      card.append(complete);
+    }
+
+    ordersArea.append(card);
+  }
+}
+
+async function updateOrder(id,changes){
+  if(!confirm("Are you sure you want to update this order?")) return;
+
+  message.textContent="Updating order...";
+  const {error}=await db.from("orders")
+    .update(changes)
+    .eq("id",id);
+
+  if(error){
+    message.textContent="Update failed: "+error.message;
+    return;
+  }
+
+  message.textContent="Order updated successfully.";
+  await loadOrders();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.href="admin.html";
+}
+
+checkAdmin();
+</script>
+</body>
+</html>
