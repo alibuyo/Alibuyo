@@ -1,21 +1,16 @@
-
 const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-document.getElementById("year").textContent =
-  new Date().getFullYear();
+document.getElementById("year").textContent = new Date().getFullYear();
 
 async function loadProducts() {
   const grid = document.getElementById("products-grid");
 
   const { data, error } = await db
     .from("products")
-    .select("id, name, price, description, image_url, category")
+    .select("id,name,price,description,image_url,category,stock_quantity")
     .eq("is_active", true)
     .order("created_at", { ascending: false });
 
@@ -46,8 +41,7 @@ async function loadProducts() {
 
     const price = document.createElement("p");
     price.className = "product-price";
-    price.textContent =
-      "PKR " + Number(product.price).toLocaleString("en-PK");
+    price.textContent = "PKR " + Number(product.price).toLocaleString("en-PK");
 
     const description = document.createElement("p");
     description.textContent = product.description || "";
@@ -55,20 +49,38 @@ async function loadProducts() {
     const category = document.createElement("p");
     category.textContent = product.category || "";
 
+    const stock = Number(product.stock_quantity ?? 0);
+    const stockInfo = document.createElement("p");
+
+    stockInfo.style.fontWeight = "bold";
+    stockInfo.style.color = stock > 0 ? "#18794e" : "#b83232";
+    stockInfo.textContent = stock > 0
+      ? "Available Stock: " + stock
+      : "Out of Stock";
+
     const detailsLink = document.createElement("a");
     detailsLink.className = "details-button";
     detailsLink.textContent = "View Details";
-    detailsLink.href =
-      "product.html?id=" + encodeURIComponent(product.id);
+    detailsLink.href = "product.html?id=" + encodeURIComponent(product.id);
 
-    const order = document.createElement("a");
-    order.className = "primary-button";
-    order.textContent = "Order on WhatsApp";
-    order.href =
-      "https://wa.me/923456820998?text=" +
-      encodeURIComponent("I want to order: " + product.name);
-    order.target = "_blank";
-    order.rel = "noopener";
+    let order;
+
+    if (stock > 0) {
+      order = document.createElement("a");
+      order.className = "primary-button";
+      order.textContent = "Order on WhatsApp";
+      order.href = "https://wa.me/923456820998?text=" +
+        encodeURIComponent("I want to order: " + product.name);
+      order.target = "_blank";
+      order.rel = "noopener";
+    } else {
+      order = document.createElement("button");
+      order.className = "primary-button";
+      order.textContent = "Out of Stock";
+      order.disabled = true;
+      order.style.background = "#888";
+      order.style.cursor = "not-allowed";
+    }
 
     card.append(
       image,
@@ -76,6 +88,7 @@ async function loadProducts() {
       price,
       description,
       category,
+      stockInfo,
       detailsLink,
       order
     );
