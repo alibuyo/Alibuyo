@@ -1,98 +1,40 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Product Details | Liaqati</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
-
-body{
-  margin:0;padding:20px;
-  font-family:Arial,sans-serif;
-  background:#f8f8f8;color:#222;
-}
-
-.container{
-  max-width:950px;margin:25px auto;
-  background:white;padding:24px;
-  border-radius:15px;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:30px;
-}
-
-.product-image{
-  width:100%;height:400px;
-  object-fit:contain;background:#f5f5f5;
-  border-radius:12px;cursor:zoom-in;
-}
-
+body{margin:0;padding:18px;font-family:Arial,sans-serif;background:#f8f8f8;color:#222}
+.container{max-width:950px;margin:25px auto;background:white;padding:24px;border-radius:15px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.product-image{width:100%;height:400px;object-fit:contain;background:#f5f5f5;border-radius:12px;cursor:zoom-in}
 h1{font-size:28px}
-
-.price{
-  color:#18794e;font-size:26px;font-weight:bold;
-}
-
+.price{color:#18794e;font-size:26px;font-weight:bold}
 .description{line-height:1.8;white-space:pre-wrap}
 .category{color:#666}
-
-.stock{
-  font-weight:bold;
-  color:#18794e;
-}
-
+.stock{font-weight:bold;color:#18794e}
 .out-stock{color:#b83232}
-
-.order-button{
-  display:inline-block;margin-top:20px;
-  padding:14px 22px;background:#18794e;
-  color:white;text-decoration:none;
-  border-radius:8px;font-weight:bold;
-}
-
-.disabled-button{
-  background:#888;
-  cursor:not-allowed;
-}
-
-.back{
-  display:block;max-width:950px;
-  margin:20px auto;color:#18794e;
-  text-decoration:none;
-}
-
-.viewer{
-  display:none;position:fixed;inset:0;
-  z-index:9999;background:rgba(0,0,0,.95);
-  align-items:center;justify-content:center;
-  padding:15px;
-}
-
-.viewer img{
-  max-width:100%;max-height:90vh;
-  object-fit:contain;touch-action:pinch-zoom;
-}
-
-.close{
-  position:absolute;top:15px;right:22px;
-  color:white;font-size:38px;
-  background:none;border:none;
-}
-
+.back{display:block;max-width:950px;margin:20px auto;color:#18794e;text-decoration:none}
+.panel{background:#f7faf7;padding:18px;border-radius:10px;margin-top:20px}
+label{display:block;margin-top:13px;font-weight:bold;font-size:14px}
+input,textarea,button{width:100%;padding:12px;margin-top:7px;border:1px solid #ddd;border-radius:7px;font-size:15px}
+button{background:#18794e;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+.note{font-size:13px;color:#666;line-height:1.6}
+#message{overflow-wrap:anywhere;line-height:1.6}
+.viewer{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.95);align-items:center;justify-content:center;padding:15px}
+.viewer img{max-width:100%;max-height:90vh;object-fit:contain}
+.close{position:absolute;top:15px;right:22px;color:white;font-size:38px;background:none;border:0;width:auto}
 @media(max-width:650px){
-  .container{
-    grid-template-columns:1fr;
-    padding:15px;gap:15px;
-  }
-  .product-image{height:300px}
-  h1{font-size:23px}
+.container{grid-template-columns:1fr;padding:15px;gap:15px}
+.product-image{height:300px}
+h1{font-size:23px}
 }
 </style>
 </head>
-
 <body>
 
 <a class="back" href="index.html">← Back to Liaqati</a>
@@ -109,102 +51,246 @@ h1{font-size:28px}
 <script>
 const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const PAYMENT_NAME = "Liaqat Ali";
+const PAYMENT_NUMBER = "03456820998";
 
-async function loadProduct() {
-  const productArea = document.getElementById("product");
-  const productId = new URLSearchParams(window.location.search).get("id");
+const productArea = document.getElementById("product");
+let currentProduct = null;
 
-  if (!productId) {
+function make(tag, text, className){
+  const el = document.createElement(tag);
+  if(text !== undefined) el.textContent = text;
+  if(className) el.className = className;
+  return el;
+}
+
+async function loadProduct(){
+  const productId = new URLSearchParams(location.search).get("id");
+
+  if(!productId){
     productArea.textContent = "Product not found.";
     return;
   }
 
-  const {data,error} = await db
-    .from("products")
+  const {data,error} = await db.from("products")
     .select("id,name,price,description,image_url,category,stock_quantity")
     .eq("id",productId)
     .eq("is_active",true)
     .maybeSingle();
 
-  if (error || !data) {
+  if(error || !data){
     productArea.textContent = "Product could not be found.";
     return;
   }
 
-  const image = document.createElement("img");
-  image.className = "product-image";
-  image.src = data.image_url;
-  image.alt = data.name || "Product";
+  currentProduct = data;
+  showProduct();
+}
 
-  image.onclick = () => {
+function showProduct(){
+  const data = currentProduct;
+  const stock = Number(data.stock_quantity ?? 0);
+
+  const image = make("img",undefined,"product-image");
+  image.src = data.image_url;
+  image.alt = data.name;
+  image.onclick = ()=>{
     document.getElementById("largeImage").src = data.image_url;
     document.getElementById("viewer").style.display = "flex";
   };
 
   const details = document.createElement("div");
+  details.append(
+    make("h1",data.name),
+    make("p","PKR "+Number(data.price).toLocaleString("en-PK"),"price"),
+    make("p",stock>0 ? "Available Stock: "+stock : "Out of Stock",stock>0 ? "stock" : "stock out-stock"),
+    make("p",data.description || "No description available.","description"),
+    make("p","Category: "+(data.category || "Other"),"category")
+  );
 
-  const name = document.createElement("h1");
-  name.textContent = data.name;
-
-  const price = document.createElement("p");
-  price.className = "price";
-  price.textContent = "PKR " + Number(data.price).toLocaleString("en-PK");
-
-  const description = document.createElement("p");
-  description.className = "description";
-  description.textContent = data.description || "No description available.";
-
-  const category = document.createElement("p");
-  category.className = "category";
-  category.textContent = "Category: " + (data.category || "Other");
-
-  const stock = Number(data.stock_quantity ?? 0);
-
-  const stockInfo = document.createElement("p");
-  stockInfo.className = stock > 0 ? "stock" : "stock out-stock";
-
-  stockInfo.textContent = stock > 0
-    ? "Available Stock: " + stock
-    : "Out of Stock";
-
-  let order;
-
-  if (stock > 0) {
-    order = document.createElement("a");
-    order.className = "order-button";
-    order.textContent = "Order on WhatsApp";
-    order.href = "https://wa.me/923456820998?text=" +
-      encodeURIComponent("I want to order: " + data.name);
-    order.target = "_blank";
-    order.rel = "noopener";
-  } else {
-    order = document.createElement("button");
-    order.className = "order-button disabled-button";
-    order.textContent = "Out of Stock";
-    order.disabled = true;
+  if(stock>0){
+    showOrderForm(details);
+  }else{
+    const unavailable = make("p","This product is currently out of stock.","out-stock");
+    details.append(unavailable);
   }
 
-  details.append(name,price,stockInfo,description,category,order);
   productArea.replaceChildren(image,details);
 }
 
-document.getElementById("closeViewer").onclick = () => {
+function showOrderForm(details){
+  const panel = make("div",undefined,"panel");
+  panel.append(make("h2","Place Your Order"));
+
+  const form = document.createElement("form");
+
+  function addField(labelText,id,type,required=true){
+    const label = make("label",labelText);
+    const input = document.createElement("input");
+    input.id = id;
+    input.type = type;
+    input.required = required;
+    if(type==="number"){
+      input.min = "1";
+      input.step = "1";
+      input.max = String(currentProduct.stock_quantity);
+      input.value = "1";
+    }
+    form.append(label,input);
+    return input;
+  }
+
+  addField("Your Name","customerName","text");
+  addField("Mobile Number","customerPhone","tel");
+  const address = document.createElement("textarea");
+  address.id = "customerAddress";
+  address.required = true;
+  address.placeholder = "Enter your complete delivery address";
+  form.append(make("label","Complete Address"),address);
+
+  const quantity = addField("Quantity","quantity","number");
+  const total = make("p","Total: PKR "+Number(currentProduct.price).toLocaleString("en-PK"));
+  total.style.fontWeight = "bold";
+  quantity.addEventListener("input",()=>{
+    const q = Math.max(0,Number(quantity.value)||0);
+    total.textContent = "Total: PKR "+(q*Number(currentProduct.price)).toLocaleString("en-PK");
+  });
+
+  const submit = make("button","Place Order");
+  submit.type = "submit";
+  const message = make("p","");
+  message.id = "orderMessage";
+
+  form.append(total,submit,message);
+  panel.append(form);
+  details.append(panel);
+
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    submit.disabled = true;
+    message.textContent = "Submitting your order...";
+
+    try{
+      const q = Number(quantity.value);
+      if(!Number.isInteger(q) || q<1 || q>Number(currentProduct.stock_quantity)){
+        throw new Error("Please enter a valid quantity.");
+      }
+
+      const {data,error} = await db.rpc("place_order",{
+        p_customer_name:document.getElementById("customerName").value.trim(),
+        p_customer_phone:document.getElementById("customerPhone").value.trim(),
+        p_customer_address:address.value.trim(),
+        p_product_id:currentProduct.id,
+        p_quantity:q
+      });
+
+      if(error) throw error;
+
+      const orderId = data;
+      message.textContent = "";
+
+      showPaymentForm(panel,orderId,q*Number(currentProduct.price));
+      form.remove();
+    }catch(err){
+      message.textContent = "Order error: "+err.message;
+      submit.disabled = false;
+    }
+  });
+}
+
+function showPaymentForm(panel,orderId,amount){
+  panel.replaceChildren();
+  panel.append(make("h2","Order Received"));
+
+  panel.append(make("p","Your Order Number: "+orderId));
+  panel.append(make("p","Please send the exact amount using Easypaisa."));
+
+  const payment = make("div",undefined,"panel");
+  payment.append(
+    make("p","Account Name: "+PAYMENT_NAME),
+    make("p","Easypaisa Number: "+PAYMENT_NUMBER),
+    make("p","Amount: PKR "+amount.toLocaleString("en-PK"))
+  );
+
+  const instruction = make("p","After sending the payment, enter your Transaction ID and upload your payment screenshot below.","note");
+  payment.append(instruction);
+
+  const form = document.createElement("form");
+
+  const idLabel = make("label","Easypaisa Transaction ID");
+  const transaction = document.createElement("input");
+  transaction.type = "text";
+  transaction.required = true;
+  transaction.placeholder = "Enter Transaction ID";
+
+  const fileLabel = make("label","Payment Screenshot");
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/jpeg,image/png,image/webp";
+  file.required = true;
+
+  const button = make("button","Submit Payment Proof");
+  button.type = "submit";
+
+  const message = make("p","");
+  form.append(idLabel,transaction,fileLabel,file,button,message);
+  payment.append(form);
+  panel.append(payment);
+
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    button.disabled = true;
+    message.textContent = "Uploading payment proof...";
+
+    try{
+      const selected = file.files[0];
+      if(!selected) throw new Error("Please select your payment screenshot.");
+      if(!["image/jpeg","image/png","image/webp"].includes(selected.type)){
+        throw new Error("Use JPG, PNG or WEBP image.");
+      }
+      if(selected.size>5*1024*1024){
+        throw new Error("Image must be smaller than 5 MB.");
+      }
+
+      const extension = selected.type==="image/png" ? "png" :
+        selected.type==="image/webp" ? "webp" : "jpg";
+
+      const path = orderId+"/"+Date.now()+"."+extension;
+
+      const {error:uploadError} = await db.storage
+        .from("payment-proofs")
+        .upload(path,selected,{contentType:selected.type,upsert:false});
+
+      if(uploadError) throw uploadError;
+
+      const {error:submitError} = await db.rpc("submit_payment_proof",{
+        p_order_id:orderId,
+        p_transaction_id:transaction.value.trim(),
+        p_file_path:path
+      });
+
+      if(submitError) throw submitError;
+
+      form.remove();
+      panel.append(make("h3","Payment Details Submitted"));
+      panel.append(make("p","Your payment is awaiting verification. We will confirm your order after checking the payment."));
+    }catch(err){
+      message.textContent = "Error: "+err.message;
+      button.disabled = false;
+    }
+  });
+}
+
+document.getElementById("closeViewer").onclick = ()=>{
   document.getElementById("viewer").style.display = "none";
 };
-
-document.getElementById("viewer").onclick = (event) => {
-  if (event.target.id === "viewer") {
-    event.currentTarget.style.display = "none";
-  }
+document.getElementById("viewer").onclick = e=>{
+  if(e.target.id==="viewer") e.currentTarget.style.display = "none";
 };
 
 loadProduct();
 </script>
-
 </body>
 </html>
