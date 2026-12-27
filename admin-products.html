@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liaqati - Manage Products</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:18px;background:#f2f5ef;color:#20231f;font-family:Arial,sans-serif}
@@ -20,7 +20,7 @@ button{background:#245c45;color:white;border:0;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
 .logout{background:#555}
 .product{border:1px solid #e5e9e3;border-radius:8px;padding:13px;margin-top:12px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
-.product img{width:85px;height:85px;object-fit:cover;border-radius:6px}
+.product img{width:85px;height:85px;object-fit:contain;background:#f5f5f5;border-radius:6px}
 .product-info{min-width:0;flex:1;overflow-wrap:anywhere}
 .product-info p{margin:5px 0;color:#68716a;font-size:14px}
 .actions{display:flex;gap:8px;width:100%}
@@ -28,9 +28,12 @@ button:disabled{opacity:.6}
 .edit-btn{background:#2367a5}
 .delete-btn{background:#b83232}
 .cancel-btn{background:#777}
+.stock-info{font-weight:bold;color:#245c45!important}
+.out-stock{color:#b83232!important}
 #message{overflow-wrap:anywhere;color:#245c45}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -44,11 +47,18 @@ button:disabled{opacity:.6}
 <h2 id="formTitle">Add New Product</h2>
 
 <form id="productForm">
+
 <label>Product Name</label>
 <input id="name" type="text" placeholder="Enter product name" required>
 
 <label>Price (PKR)</label>
 <input id="price" type="number" min="0" step="0.01" placeholder="Enter price" required>
+
+<label>Stock Quantity</label>
+<input id="stock" type="number" min="0" step="1" value="0" required>
+<p style="font-size:13px;color:#68716a">
+Enter the number of items available.
+</p>
 
 <label>Category</label>
 <select id="category" required>
@@ -74,6 +84,7 @@ For a new product, select a photo. When editing, leave empty to keep the existin
 
 <button id="saveButton" type="submit">Upload and Publish Product</button>
 <button id="cancelEdit" class="cancel-btn" type="button" style="display:none">Cancel Edit</button>
+
 <p id="message"></p>
 </form>
 </div>
@@ -112,20 +123,24 @@ async function checkAdmin(){
 
 function resetForm(){
   form.reset();
+  document.getElementById("stock").value = 0;
   editingProduct = null;
+
   document.getElementById("formTitle").textContent = "Add New Product";
   saveButton.textContent = "Upload and Publish Product";
   document.getElementById("cancelEdit").style.display = "none";
-  message.textContent = "";
 }
 
-document.getElementById("cancelEdit").addEventListener("click",resetForm);
+document.getElementById("cancelEdit").addEventListener("click",()=>{
+  resetForm();
+  message.textContent = "";
+});
 
 async function loadProducts(){
   productList.textContent = "Loading products...";
 
   const {data,error} = await db.from("products")
-    .select("id,name,price,description,image_url,category")
+    .select("id,name,price,description,image_url,category,stock_quantity")
     .order("created_at",{ascending:false});
 
   if(error){
@@ -160,7 +175,18 @@ async function loadProducts(){
     const category = document.createElement("p");
     category.textContent = product.category || "";
 
-    info.append(title,price,category);
+    const stock = document.createElement("p");
+    const quantity = Number(product.stock_quantity ?? 0);
+
+    stock.textContent = quantity > 0
+      ? "Available Stock: " + quantity
+      : "Out of Stock";
+
+    stock.className = quantity > 0
+      ? "stock-info"
+      : "out-stock";
+
+    info.append(title,price,category,stock);
 
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -188,6 +214,7 @@ function editProduct(product){
 
   document.getElementById("name").value = product.name;
   document.getElementById("price").value = product.price;
+  document.getElementById("stock").value = product.stock_quantity ?? 0;
   document.getElementById("category").value = product.category || "";
   document.getElementById("description").value = product.description || "";
   document.getElementById("image").value = "";
@@ -236,6 +263,7 @@ form.addEventListener("submit",async function(e){
 
     const name = document.getElementById("name").value.trim();
     const price = Number(document.getElementById("price").value);
+    const stock = Number(document.getElementById("stock").value);
     const category = document.getElementById("category").value;
     const description = document.getElementById("description").value.trim();
     const file = document.getElementById("image").files[0];
@@ -244,10 +272,15 @@ form.addEventListener("submit",async function(e){
       throw new Error("Please enter valid product details.");
     }
 
+    if(!Number.isInteger(stock) || stock < 0){
+      throw new Error("Stock must be a whole number, zero or greater.");
+    }
+
     if(file){
       if(!file.type.startsWith("image/")){
         throw new Error("Please select an image file.");
       }
+
       if(file.size > 5 * 1024 * 1024){
         throw new Error("Image must be smaller than 5 MB.");
       }
@@ -282,6 +315,7 @@ form.addEventListener("submit",async function(e){
       const changes = {
         name:name,
         price:price,
+        stock_quantity:stock,
         category:category,
         description:description
       };
@@ -294,13 +328,16 @@ form.addEventListener("submit",async function(e){
 
       if(error) throw error;
 
+      resetForm();
       message.textContent = "Product updated successfully!";
+
     }else{
       if(!file) throw new Error("Please select a product photo.");
 
       const {error} = await db.from("products").insert({
         name:name,
         price:price,
+        stock_quantity:stock,
         category:category,
         description:description,
         image_url:imageUrl,
@@ -309,11 +346,10 @@ form.addEventListener("submit",async function(e){
 
       if(error) throw error;
 
+      resetForm();
       message.textContent = "Product published successfully!";
     }
 
-    resetForm();
-    message.textContent = editingProduct ? "Product updated successfully!" : "Product saved successfully!";
     await loadProducts();
 
   }catch(error){
