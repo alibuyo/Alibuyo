@@ -1,0 +1,262 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liaqati | Category Products</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f6;color:#222;font-family:Arial,sans-serif}
+header{background:white;padding:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-size:25px;font-weight:bold;color:#18794e;text-decoration:none}
+.logo span{color:#f0a323}
+.back{background:#18794e;color:white;text-decoration:none;padding:10px 13px;border-radius:7px;font-size:13px}
+.heading{padding:22px 15px;background:#e4f5eb}
+.heading h1{font-size:25px;color:#174b35;margin:0 0 7px}
+.heading p{font-size:13px;color:#445b4b;margin:0}
+.search-area{padding:15px;background:white}
+.search-area input{width:100%;padding:13px;border:2px solid #18794e;border-radius:8px;font-size:15px}
+#message{font-size:13px;color:#666;padding:0 15px}
+#products-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:15px}
+.product-card{min-width:0;padding:9px;background:white;border:1px solid #e9e9e9;border-radius:10px;overflow:hidden}
+.product-card img{display:block;width:100%;height:155px;object-fit:contain;background:#f5f5f5;border-radius:7px;cursor:zoom-in}
+.product-card h3{font-size:14px;line-height:1.4;margin:9px 0 5px}
+.product-card p{font-size:12px;line-height:1.4}
+.product-price{font-weight:bold;color:#18794e}
+.delivery{color:#18794e;font-weight:bold}
+.details-button,.order-button{display:block;width:100%;text-align:center;padding:9px 5px;margin:7px 0;font-size:12px;border-radius:6px;text-decoration:none;border:0}
+.details-button{background:#eee;color:#222}
+.order-button{background:#18794e;color:white}
+.out-button{background:#888;color:white;cursor:not-allowed}
+.image-viewer{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px}
+.image-viewer img{display:block;width:90vw;max-width:900px;height:auto;max-height:85vh;object-fit:contain;margin:auto}
+.viewer-close{position:fixed;top:15px;right:20px;font-size:36px;color:white;background:transparent;border:0;z-index:2}
+.viewer-controls{position:fixed;bottom:25px;display:flex;gap:20px;z-index:2}
+.viewer-controls button{font-size:28px;width:55px;height:55px;border:0;border-radius:50%;background:white;color:black}
+@media(min-width:650px){
+#products-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:25px 5%}
+.product-card img{height:210px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<a class="logo" href="index.html">Liaqati<span>.</span></a>
+<a class="back" href="index.html#categories">All Categories</a>
+</header>
+
+<section class="heading">
+<h1 id="category-title">Category Products</h1>
+<p>Products available in this category.</p>
+</section>
+
+<div class="search-area">
+<input type="search" id="category-search" placeholder="Search in this category...">
+</div>
+
+<p id="message">Loading products...</p>
+<div id="products-grid"></div>
+
+<script>
+const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const params = new URLSearchParams(window.location.search);
+const categoryName = params.get("name") || "";
+
+document.getElementById("category-title").textContent =
+  categoryName || "Category Products";
+
+const grid = document.getElementById("products-grid");
+const message = document.getElementById("message");
+const searchInput = document.getElementById("category-search");
+
+let categoryProducts = [];
+
+function renderProducts(){
+  const search = searchInput.value.trim().toLowerCase();
+
+  const filtered = categoryProducts.filter(product=>{
+    const text = [
+      product.name,
+      product.description,
+      product.category
+    ].filter(Boolean).join(" ").toLowerCase();
+
+    return text.includes(search);
+  });
+
+  grid.replaceChildren();
+
+  if(filtered.length === 0){
+    message.textContent = search
+      ? "No matching products found in this category."
+      : "No products available in this category yet.";
+    return;
+  }
+
+  message.textContent = "Found " + filtered.length + " product(s).";
+
+  filtered.forEach(product=>{
+    const card = document.createElement("article");
+    card.className = "product-card";
+
+    const image = document.createElement("img");
+    image.src = product.image_url;
+    image.alt = product.name || "Product";
+    image.loading = "lazy";
+
+    const name = document.createElement("h3");
+    name.textContent = product.name;
+
+    const price = document.createElement("p");
+    price.className = "product-price";
+    price.textContent = "PKR " +
+      Number(product.price).toLocaleString("en-PK");
+
+    const delivery = document.createElement("p");
+    delivery.className = "delivery";
+    delivery.textContent = "With Delivery";
+
+    const description = document.createElement("p");
+    description.textContent = product.description || "";
+
+    const category = document.createElement("p");
+    category.textContent = product.category || "";
+
+    const stock = Number(product.stock_quantity ?? 0);
+    const stockInfo = document.createElement("p");
+    stockInfo.style.fontWeight = "bold";
+    stockInfo.style.color = stock > 0 ? "#18794e" : "#b83232";
+    stockInfo.textContent = stock > 0
+      ? "Available Stock: " + stock
+      : "Out of Stock";
+
+    const details = document.createElement("a");
+    details.className = "details-button";
+    details.textContent = "View Details";
+    details.href = "product.html?id=" +
+      encodeURIComponent(product.id);
+
+    let order;
+
+    if(stock > 0){
+      order = document.createElement("a");
+      order.className = "order-button";
+      order.textContent = "Order on WhatsApp";
+      order.href = "https://wa.me/923456820998?text=" +
+        encodeURIComponent("I want to order: " + product.name);
+      order.target = "_blank";
+      order.rel = "noopener";
+    }else{
+      order = document.createElement("button");
+      order.className = "details-button out-button";
+      order.textContent = "Out of Stock";
+      order.disabled = true;
+    }
+
+    card.append(
+      image,name,price,delivery,description,
+      category,stockInfo,details,order
+    );
+
+    grid.appendChild(card);
+  });
+}
+
+async function loadCategoryProducts(){
+  if(!categoryName){
+    message.textContent = "Category name is missing.";
+    return;
+  }
+
+  const {data,error} = await db
+    .from("products")
+    .select("id,name,price,description,image_url,category,stock_quantity")
+    .eq("is_active",true)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent = "Products could not be loaded. Please try again.";
+    console.error(error);
+    return;
+  }
+
+  categoryProducts = (data || []).filter(product =>
+    String(product.category || "").trim().toLowerCase() ===
+    categoryName.trim().toLowerCase()
+  );
+
+  renderProducts();
+}
+
+searchInput.addEventListener("input",renderProducts);
+
+loadCategoryProducts();
+
+// Product image zoom viewer
+document.addEventListener("click",function(event){
+  const productImage = event.target.closest(
+    "#products-grid .product-card img"
+  );
+
+  if(!productImage) return;
+
+  const viewer = document.createElement("div");
+  viewer.className = "image-viewer";
+
+  const close = document.createElement("button");
+  close.className = "viewer-close";
+  close.textContent = "×";
+
+  const preview = document.createElement("img");
+  preview.src = productImage.src;
+  preview.alt = productImage.alt;
+
+  const controls = document.createElement("div");
+  controls.className = "viewer-controls";
+
+  const zoomOut = document.createElement("button");
+  zoomOut.textContent = "−";
+
+  const zoomIn = document.createElement("button");
+  zoomIn.textContent = "+";
+
+  let zoom = 1;
+
+  function updateZoom(){
+    preview.style.width = (90 * zoom) + "vw";
+  }
+
+  zoomIn.onclick = ()=>{
+    zoom = Math.min(zoom + 0.25,3);
+    updateZoom();
+  };
+
+  zoomOut.onclick = ()=>{
+    zoom = Math.max(zoom - 0.25,1);
+    updateZoom();
+  };
+
+  close.onclick = ()=>viewer.remove();
+
+  controls.append(zoomOut,zoomIn);
+  viewer.append(close,preview,controls);
+
+  viewer.onclick = (e)=>{
+    if(e.target === viewer) viewer.remove();
+  };
+
+  document.body.appendChild(viewer);
+});
+</script>
+
+</body>
+</html>
