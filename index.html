@@ -9,341 +9,61 @@
 <link rel="stylesheet" href="style.css">
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #f5f7f6;
-  color: #222;
-  font-family: Arial, sans-serif;
-}
-
-.site-header {
-  background: #fff;
-  padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid #eee;
-}
-
-.logo {
-  font-size: 27px;
-  font-weight: bold;
-  color: #18794e;
-  text-decoration: none;
-}
-
-.logo span {
-  color: #f0a323;
-}
-
-.site-header nav {
-  display: flex;
-  gap: 13px;
-  overflow-x: auto;
-}
-
-.site-header nav a {
-  color: #333;
-  text-decoration: none;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.search-area {
-  background: #fff;
-  padding: 15px;
-}
-
-.search-box {
-  display: flex;
-  width: 100%;
-  border: 2px solid #18794e;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fff;
-}
-
-.search-box input {
-  flex: 1;
-  min-width: 0;
-  padding: 13px;
-  border: none;
-  outline: none;
-  font-size: 15px;
-}
-
-.search-box button {
-  background: #18794e;
-  color: white;
-  border: none;
-  padding: 0 17px;
-  font-size: 15px;
-  font-weight: bold;
-}
-
-.hero {
-  margin: 12px;
-  padding: 25px 18px;
-  border-radius: 13px;
-  background: linear-gradient(125deg,#e4f5eb,#c8e8d6);
-}
-
-.hero .eyebrow {
-  color: #18794e;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.hero h1 {
-  font-size: 29px;
-  line-height: 1.2;
-  margin: 10px 0;
-  color: #174b35;
-}
-
-.hero-copy {
-  font-size: 14px;
-  line-height: 1.6;
-  color: #34483c;
-}
-
-.primary-button {
-  display: inline-block;
-  background: #18794e;
-  color: white;
-  padding: 11px 16px;
-  border-radius: 7px;
-  text-decoration: none;
-  font-weight: bold;
-  margin-top: 8px;
-}
-
-.section {
-  padding: 18px 12px;
-  margin: 10px 0;
-  background: #fff;
-}
-
-.section-heading {
-  margin-bottom: 16px;
-}
-
-.section-heading .eyebrow {
-  color: #18794e;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-.section-heading h2 {
-  font-size: 21px;
-  margin: 5px 0;
-}
-
-.section-heading p {
-  font-size: 13px;
-  color: #666;
-}
-
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 10px;
-}
-
-.category-card {
-  text-align: center;
-  padding: 13px 5px;
-  background: #f5f8f6;
-  border: 1px solid #e8eee9;
-  border-radius: 10px;
-}
-
-.category-icon {
-  display: block;
-  font-size: 27px;
-  color: #18794e;
-  margin-bottom: 7px;
-}
-
-.category-card h3 {
-  font-size: 12px;
-  margin: 5px 0;
-}
-
-.category-card p {
-  font-size: 10px;
-  color: #777;
-  margin: 4px 0;
-}
-
-.promo-banner {
-  margin: 12px;
-  padding: 17px;
-  background: #18794e;
-  color: white;
-  border-radius: 11px;
-}
-
-.promo-banner h2 {
-  font-size: 19px;
-  margin: 0 0 7px;
-}
-
-.promo-banner p {
-  font-size: 13px;
-  margin: 0;
-  line-height: 1.5;
-}
-
-#products-grid {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 12px;
-}
-
-#products-grid .product-card {
-  width: 100%;
-  min-width: 0;
-  padding: 9px;
-  background: #fff;
-  border: 1px solid #e9e9e9;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-#products-grid .product-card img {
-  display: block;
-  width: 100%;
-  height: 155px;
-  object-fit: contain !important;
-  object-position: center;
-  background: #f5f5f5;
-  border-radius: 7px;
-}
-
-#products-grid .product-card h3 {
-  font-size: 14px;
-  line-height: 1.4;
-  margin: 9px 0 5px;
-}
-
-#products-grid .product-card p {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-#products-grid .product-card .details-button,
-#products-grid .product-card .primary-button {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 9px 5px;
-  margin: 7px 0;
-  font-size: 12px;
-  border-radius: 6px;
-}
-
-#products-grid .product-card .details-button {
-  background: #eee;
-  color: #222;
-  text-decoration: none;
-}
-
-#products-grid .product-card .primary-button {
-  background: #18794e;
-  color: white;
-  text-decoration: none;
-}
-
-#products-grid .product-card:only-child {
-  grid-column: auto;
-}
-
-#search-message {
-  font-size: 13px;
-  color: #777;
-  margin-top: 12px;
-}
-
-.about {
-  background: #fff;
-  padding: 25px 16px;
-  margin-top: 10px;
-}
-
-.about .eyebrow {
-  color: #18794e;
-  font-weight: bold;
-  font-size: 12px;
-}
-
-.about h2 {
-  font-size: 22px;
-}
-
-.about p {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #555;
-}
-
-.contact {
-  text-align: center;
-}
-
-footer {
-  text-align: center;
-  background: #173c2b;
-  color: white;
-  padding: 25px 12px;
-}
-
-footer .logo {
-  color: white;
-}
-
-footer p {
-  font-size: 12px;
-}
-
-.footer-tagline {
-  color: #d0e5d8;
-}
-
-@media(min-width:650px) {
-  .site-header {
-    padding: 18px 5%;
-  }
-
-  .search-area {
-    padding: 20px 5%;
-  }
-
-  .hero {
-    margin: 20px 5%;
-    padding: 40px;
-  }
-
-  .section {
-    padding: 25px 5%;
-  }
-
-  #products-grid {
-    grid-template-columns: repeat(3,minmax(0,1fr));
-  }
-
-  #products-grid .product-card img {
-    height: 210px;
-  }
-
-  .category-grid {
-    grid-template-columns: repeat(6,1fr);
-  }
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f6;color:#222;font-family:Arial,sans-serif}
+.site-header{background:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #eee}
+.logo{font-size:27px;font-weight:bold;color:#18794e;text-decoration:none}
+.logo span{color:#f0a323}
+.site-header nav{display:flex;gap:13px;overflow-x:auto}
+.site-header nav a{color:#333;text-decoration:none;font-size:13px;white-space:nowrap}
+.search-area{background:#fff;padding:15px}
+.search-box{display:flex;width:100%;border:2px solid #18794e;border-radius:10px;overflow:hidden;background:#fff}
+.search-box input{flex:1;min-width:0;padding:13px;border:none;outline:none;font-size:15px}
+.search-box button{background:#18794e;color:white;border:none;padding:0 17px;font-size:15px;font-weight:bold}
+.hero{margin:12px;padding:25px 18px;border-radius:13px;background:linear-gradient(125deg,#e4f5eb,#c8e8d6)}
+.hero .eyebrow{color:#18794e;font-size:12px;font-weight:bold}
+.hero h1{font-size:29px;line-height:1.2;margin:10px 0;color:#174b35}
+.hero-copy{font-size:14px;line-height:1.6;color:#34483c}
+.primary-button{display:inline-block;background:#18794e;color:white;padding:11px 16px;border-radius:7px;text-decoration:none;font-weight:bold;margin-top:8px}
+.section{padding:18px 12px;margin:10px 0;background:#fff}
+.section-heading{margin-bottom:16px}
+.section-heading .eyebrow{color:#18794e;font-size:11px;font-weight:bold}
+.section-heading h2{font-size:21px;margin:5px 0}
+.section-heading p{font-size:13px;color:#666}
+#products-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#products-grid .product-card{width:100%;min-width:0;padding:9px;background:#fff;border:1px solid #e9e9e9;border-radius:10px;overflow:hidden}
+#products-grid .product-card img{display:block;width:100%;height:155px;object-fit:contain!important;object-position:center;background:#f5f5f5;border-radius:7px}
+#products-grid .product-card h3{font-size:14px;line-height:1.4;margin:9px 0 5px}
+#products-grid .product-card p{font-size:12px;line-height:1.4}
+#products-grid .product-card .details-button,#products-grid .product-card .primary-button{display:block;width:100%;text-align:center;padding:9px 5px;margin:7px 0;font-size:12px;border-radius:6px}
+#products-grid .product-card .details-button{background:#eee;color:#222;text-decoration:none}
+#products-grid .product-card .primary-button{background:#18794e;color:white;text-decoration:none}
+#search-message{font-size:13px;color:#777;margin-top:12px}
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.category-card{text-align:center;padding:13px 5px;background:#f5f8f6;border:1px solid #e8eee9;border-radius:10px}
+.category-icon{display:block;font-size:27px;color:#18794e;margin-bottom:7px}
+.category-card h3{font-size:12px;margin:5px 0}
+.category-card p{font-size:10px;color:#777;margin:4px 0}
+.promo-banner{margin:12px;padding:17px;background:#18794e;color:white;border-radius:11px}
+.promo-banner h2{font-size:19px;margin:0 0 7px}
+.promo-banner p{font-size:13px;margin:0;line-height:1.5}
+.about{background:#fff;padding:25px 16px;margin-top:10px}
+.about .eyebrow{color:#18794e;font-weight:bold;font-size:12px}
+.about h2{font-size:22px}
+.about p{font-size:14px;line-height:1.7;color:#555}
+.contact{text-align:center}
+footer{text-align:center;background:#173c2b;color:white;padding:25px 12px}
+footer .logo{color:white}
+footer p{font-size:12px}
+.footer-tagline{color:#d0e5d8}
+@media(min-width:650px){
+.site-header{padding:18px 5%}
+.search-area{padding:20px 5%}
+.hero{margin:20px 5%;padding:40px}
+.section{padding:25px 5%}
+#products-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#products-grid .product-card img{height:210px}
+.category-grid{grid-template-columns:repeat(6,1fr)}
 }
 </style>
 </head>
@@ -351,174 +71,123 @@ footer p {
 <body>
 
 <header class="site-header">
-  <a class="logo" href="#">Liaqati<span>.</span></a>
-
-  <nav aria-label="Main navigation">
-    <a href="#categories">Categories</a>
-    <a href="#products">Products</a>
-    <a href="#about">About</a>
-    <a href="#contact">Contact</a>
-  </nav>
+<a class="logo" href="#">Liaqati<span>.</span></a>
+<nav aria-label="Main navigation">
+<a href="#products">Products</a>
+<a href="#categories">Categories</a>
+<a href="#about">About</a>
+<a href="#contact">Contact</a>
+</nav>
 </header>
 
 <main>
 
-  <div class="search-area">
-    <div class="search-box">
-      <input
-        type="search"
-        id="product-search"
-        placeholder="Search products..."
-        aria-label="Search products">
-      <button type="button" id="search-button">Search</button>
-    </div>
-  </div>
+<div class="search-area">
+<div class="search-box">
+<input type="search" id="product-search" placeholder="Search products..." aria-label="Search products">
+<button type="button" id="search-button">Search</button>
+</div>
+</div>
 
-  <section class="hero">
-    <p class="eyebrow">WELCOME TO LIAQATI</p>
-    <h1>A Marketplace<br>for Everyone.</h1>
-    <p class="hero-copy">
-      Discover products for everyday life — from fashion and handmade pieces to useful digital downloads.
-    </p>
-    <a class="primary-button" href="#products">Explore Products</a>
-  </section>
+<section class="hero">
+<p class="eyebrow">WELCOME TO LIAQATI</p>
+<h1>A Marketplace<br>for Everyone.</h1>
+<p class="hero-copy">
+Discover products for everyday life — from fashion and handmade pieces to useful digital downloads.
+</p>
+<a class="primary-button" href="#products">Explore Products</a>
+</section>
 
-  <section class="section" id="categories">
-    <div class="section-heading">
-      <p class="eyebrow">EXPLORE</p>
-      <h2>Shop by Category</h2>
-      <p>Find something you love.</p>
-    </div>
+<!-- PRODUCTS FIRST -->
+<section class="section" id="products">
+<div class="section-heading">
+<p class="eyebrow">OUR STORE</p>
+<h2>Latest Products</h2>
+<p>Discover products available at Liaqati.</p>
+</div>
+<div id="products-grid">
+<p>Loading products...</p>
+</div>
+<p id="search-message"></p>
+</section>
 
-    <div class="category-grid">
-      <article class="category-card">
-        <span class="category-icon">✦</span>
-        <h3>Clothing</h3>
-        <p>Fashion and fabrics</p>
-      </article>
+<section class="promo-banner">
+<h2>Welcome to Liaqati!</h2>
+<p>Explore useful products and enjoy easy ordering.</p>
+</section>
 
-      <article class="category-card">
-        <span class="category-icon">◇</span>
-        <h3>Jewelry</h3>
-        <p>Handmade and more</p>
-      </article>
+<!-- CATEGORIES AFTER PRODUCTS -->
+<section class="section" id="categories">
+<div class="section-heading">
+<p class="eyebrow">EXPLORE</p>
+<h2>Shop by Category</h2>
+<p>Find something you love.</p>
+</div>
 
-      <article class="category-card">
-        <span class="category-icon">⌁</span>
-        <h3>Shoes &amp; Bags</h3>
-        <p>Everyday essentials</p>
-      </article>
+<div class="category-grid">
+<article class="category-card">
+<span class="category-icon">✦</span>
+<h3>Clothing</h3>
+<p>Fashion and fabrics</p>
+</article>
+<article class="category-card">
+<span class="category-icon">◇</span>
+<h3>Jewelry</h3>
+<p>Handmade and more</p>
+</article>
+<article class="category-card">
+<span class="category-icon">⌁</span>
+<h3>Shoes &amp; Bags</h3>
+<p>Everyday essentials</p>
+</article>
+<article class="category-card">
+<span class="category-icon">⌂</span>
+<h3>Home &amp; Living</h3>
+<p>Useful things for home</p>
+</article>
+<article class="category-card">
+<span class="category-icon">▣</span>
+<h3>Electronics</h3>
+<p>Tech and accessories</p>
+</article>
+<article class="category-card">
+<span class="category-icon">▤</span>
+<h3>Digital Products</h3>
+<p>Ebooks, PDFs and templates</p>
+</article>
+</div>
+</section>
 
-      <article class="category-card">
-        <span class="category-icon">⌂</span>
-        <h3>Home &amp; Living</h3>
-        <p>Useful things for home</p>
-      </article>
+<section class="about" id="about">
+<p class="eyebrow">OUR VISION</p>
+<h2>One place. Many possibilities.</h2>
+<p>
+Liaqati is your online store for discovering useful and quality products.
+Explore our collection, find products you love, and place your order
+easily through our website order form or WhatsApp.
+We aim to make online shopping simple and convenient for everyone.
+</p>
+</section>
 
-      <article class="category-card">
-        <span class="category-icon">▣</span>
-        <h3>Electronics</h3>
-        <p>Tech and accessories</p>
-      </article>
-
-      <article class="category-card">
-        <span class="category-icon">▤</span>
-        <h3>Digital Products</h3>
-        <p>Ebooks, PDFs and templates</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="promo-banner">
-    <h2>Welcome to Liaqati!</h2>
-    <p>Explore useful products and enjoy easy ordering.</p>
-  </section>
-
-  <section class="section" id="products">
-    <div class="section-heading">
-      <p class="eyebrow">OUR STORE</p>
-      <h2>Latest Products</h2>
-      <p>Discover products available at Liaqati.</p>
-    </div>
-
-    <div id="products-grid">
-      <p>Loading products...</p>
-    </div>
-
-    <p id="search-message"></p>
-  </section>
-
-  <section class="about" id="about">
-    <p class="eyebrow">OUR VISION</p>
-    <h2>One place. Many possibilities.</h2>
-    <p>
-      Liaqati is your online store for discovering useful and quality products.
-      Explore our collection, find products you love, and place your order easily
-      through WhatsApp. We aim to make online shopping simple and convenient for everyone.
-    </p>
-  </section>
-
-  <section class="contact section" id="contact">
-    <p class="eyebrow">CONTACT US</p>
-    <h2>Need help?</h2>
-    <p>Have a question? Contact us on WhatsApp for product details and orders.</p>
-
-    <a href="https://wa.me/923456820998"
-       target="_blank"
-       rel="noopener"
-       class="primary-button">
-       Contact us on WhatsApp
-    </a>
-  </section>
+<section class="contact section" id="contact">
+<p class="eyebrow">CONTACT US</p>
+<h2>Need help?</h2>
+<p>Have a question? Contact us on WhatsApp for product details and orders.</p>
+<a href="https://wa.me/923456820998" target="_blank" rel="noopener" class="primary-button">
+Contact us on WhatsApp
+</a>
+</section>
 
 </main>
 
 <footer>
-  <a class="logo" href="#">Liaqati<span>.</span></a>
-  <p>© <span id="year"></span> Liaqati. All rights reserved.</p>
-  <p class="footer-tagline">A Marketplace for Everyone</p>
+<a class="logo" href="#">Liaqati<span>.</span></a>
+<p>© <span id="year"></span> Liaqati. All rights reserved.</p>
+<p class="footer-tagline">A Marketplace for Everyone</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
-
-<script>
-(function () {
-  const searchInput = document.getElementById("product-search");
-  const searchButton = document.getElementById("search-button");
-  const productsGrid = document.getElementById("products-grid");
-  const message = document.getElementById("search-message");
-
-  function filterProducts() {
-    const query = searchInput.value.trim().toLowerCase();
-    const cards = productsGrid.querySelectorAll(".product-card");
-    let visible = 0;
-
-    cards.forEach(function(card) {
-      const matches = card.textContent.toLowerCase().includes(query);
-      card.style.display = matches ? "" : "none";
-      if (matches) visible++;
-    });
-
-    if (query && cards.length && visible === 0) {
-      message.textContent = "No matching products found.";
-    } else {
-      message.textContent = "";
-    }
-  }
-
-  searchInput.addEventListener("input", filterProducts);
-  searchButton.addEventListener("click", filterProducts);
-  searchInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-      filterProducts();
-    }
-  });
-
-  const observer = new MutationObserver(filterProducts);
-  observer.observe(productsGrid, { childList: true, subtree: true });
-})();
-</script>
 
 </body>
 </html>
