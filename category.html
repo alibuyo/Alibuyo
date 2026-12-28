@@ -55,8 +55,9 @@ header{background:white;padding:15px;display:flex;justify-content:space-between;
 <p>Products available in this category.</p>
 </section>
 
-<div class="search-area">
-<input type="search" id="category-search" placeholder="Search in this category...">
+<div class="search-area" style="display:flex;gap:8px;">
+<input type="search" id="category-search" placeholder="Search in this category..." style="flex:1;min-width:0;">
+<button id="search-button" style="background:#18794e;color:white;border:0;border-radius:8px;padding:0 18px;font-size:15px;cursor:pointer;">Search</button>
 </div>
 
 <p id="message">Loading products...</p>
@@ -198,7 +199,7 @@ async function loadCategoryProducts(){
 }
 
 searchInput.addEventListener("input",renderProducts);
-
+document.getElementById("search-button").addEventListener("click",renderProducts);
 loadCategoryProducts();
 
 // Product image zoom viewer
