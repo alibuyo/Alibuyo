@@ -15,17 +15,15 @@ function renderProducts(query = "") {
 
   const search = query.trim().toLowerCase();
 
-  const filteredProducts = allProducts.filter(product => {
-    const searchableText = [
-  product.name,
-  product.description,
-  product.category
-].filter(Boolean).join(" ").toLowerCase();
+const filteredProducts = allProducts.filter(product => {
+  const searchableText = [
+    product.name,
+    product.description,
+    product.category
+  ].filter(Boolean).join(" ").toLowerCase();
 
-return searchableText.includes(search);
-
-    return searchableText.includes(search);
-  });
+  return searchableText.includes(search);
+});
 
   grid.innerHTML = "";
 
