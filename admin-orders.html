@@ -31,6 +31,7 @@ input{padding:10px;width:100%;max-width:300px}
   <div>
     <button class="secondary" onclick="loadOrders()">Refresh</button>
     <button class="secondary" onclick="location.href='admin-products.html'">Products</button>
+    <button class="reject" onclick="deleteAllOrders()">Delete All Orders</button>
     <button class="reject" onclick="logout()">Logout</button>
   </div>
 </header>
@@ -145,6 +146,7 @@ async function loadOrders(){
       });
       card.append(complete);
     }
+
     if (
       order.status === "Pending" &&
       order.payment_status === "Awaiting Payment" &&
@@ -173,9 +175,55 @@ async function loadOrders(){
       };
 
       card.append(cancel);
+    }
+
+    // Delete individual order
+    const deleteButton=el("button","Delete Order","reject");
+
+    deleteButton.onclick=async()=>{
+      if(!confirm("Are you sure you want to permanently delete this order?")) return;
+
+      deleteButton.disabled=true;
+
+      const {error}=await db.from("orders")
+        .delete()
+        .eq("id",order.id);
+
+      if(error){
+        alert("Delete failed: "+error.message);
+        deleteButton.disabled=false;
+        return;
       }
+
+      alert("Order deleted successfully.");
+      await loadOrders();
+    };
+
+    card.append(deleteButton);
     ordersArea.append(card);
   }
+}
+
+// Delete all orders
+async function deleteAllOrders(){
+
+  if(!confirm("WARNING: Do you want to permanently delete ALL orders?")) return;
+
+  if(!confirm("Final confirmation: ALL orders will be deleted. Continue?")) return;
+
+  message.textContent="Deleting all orders...";
+
+  const {error}=await db.from("orders")
+    .delete()
+    .not("id","is",null);
+
+  if(error){
+    message.textContent="Delete failed: "+error.message;
+    return;
+  }
+
+  alert("All orders deleted successfully.");
+  await loadOrders();
 }
 
 async function updateOrder(id,changes){
