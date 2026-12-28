@@ -42,7 +42,10 @@ async function loadProducts() {
     const price = document.createElement("p");
     price.className = "product-price";
     price.textContent = "PKR " + Number(product.price).toLocaleString("en-PK");
-
+    const delivery = document.createElement("p");
+    delivery.textContent = "With Delivery";
+    delivery.style.color = "#18794e";
+    delivery.style.fontWeight = "bold";
     const description = document.createElement("p");
     description.textContent = product.description || "";
 
@@ -86,6 +89,8 @@ async function loadProducts() {
       image,
       name,
       price,
+      price,
+      delivery,
       description,
       category,
       stockInfo,
