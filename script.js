@@ -7,28 +7,35 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 document.getElementById("year").textContent = new Date().getFullYear();
 
 let allProducts = [];
+let selectedCategory = "";
 
-// Show products and search results
+// Show products using search and category filters
 function renderProducts(query = "") {
   const grid = document.getElementById("products-grid");
   const message = document.getElementById("search-message");
 
-  const search = query.trim().toLowerCase();
+  const search = String(query || "").trim().toLowerCase();
 
-const filteredProducts = allProducts.filter(product => {
-  const searchableText = [
-    product.name,
-    product.description,
-    product.category
-  ].filter(Boolean).join(" ").toLowerCase();
+  const filteredProducts = allProducts.filter(product => {
+    const searchableText = [
+      product.name,
+      product.description,
+      product.category
+    ].filter(Boolean).join(" ").toLowerCase();
 
-  return searchableText.includes(search);
-});
+    const matchesSearch = searchableText.includes(search);
+
+    const matchesCategory = !selectedCategory ||
+      String(product.category || "").trim().toLowerCase() ===
+      selectedCategory.trim().toLowerCase();
+
+    return matchesSearch && matchesCategory;
+  });
 
   grid.innerHTML = "";
 
   if (filteredProducts.length === 0) {
-    grid.textContent = search
+    grid.textContent = search || selectedCategory
       ? "No matching products found."
       : "No products available yet.";
 
@@ -36,9 +43,20 @@ const filteredProducts = allProducts.filter(product => {
     return;
   }
 
-  message.textContent = search
-    ? "Found " + filteredProducts.length + " product(s)."
-    : "";
+  if (search && selectedCategory) {
+    message.textContent =
+      "Found " + filteredProducts.length +
+      " product(s) in " + selectedCategory + ".";
+  } else if (search) {
+    message.textContent =
+      "Found " + filteredProducts.length + " product(s).";
+  } else if (selectedCategory) {
+    message.textContent =
+      "Showing " + selectedCategory + " products (" +
+      filteredProducts.length + ").";
+  } else {
+    message.textContent = "";
+  }
 
   filteredProducts.forEach(product => {
     const card = document.createElement("article");
@@ -136,8 +154,6 @@ async function loadProducts() {
 
   allProducts = data || [];
 
-  const searchInput = document.getElementById("product-search");
-
   renderProducts(searchInput.value);
 }
 
@@ -158,6 +174,36 @@ searchInput.addEventListener("keydown", function(event) {
     renderProducts(searchInput.value);
   }
 });
+
+// All Products button
+document.getElementById("all-products-button")
+  .addEventListener("click", function() {
+    selectedCategory = "";
+    searchInput.value = "";
+
+    document.querySelectorAll(".category-card")
+      .forEach(button => button.classList.remove("active"));
+
+    renderProducts("");
+  });
+
+// Category buttons
+document.querySelectorAll(".category-card")
+  .forEach(button => {
+    button.addEventListener("click", function() {
+      selectedCategory = this.dataset.category || "";
+
+      document.querySelectorAll(".category-card")
+        .forEach(item => item.classList.remove("active"));
+
+      this.classList.add("active");
+
+      renderProducts(searchInput.value);
+
+      document.getElementById("products")
+        .scrollIntoView({ behavior: "smooth" });
+    });
+  });
 
 loadProducts();
 
