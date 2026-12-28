@@ -17,10 +17,12 @@ function renderProducts(query = "") {
 
   const filteredProducts = allProducts.filter(product => {
     const searchableText = [
-      product.name,
-      product.description,
-      product.category
-    ].join(" ").toLowerCase();
+  product.name,
+  product.description,
+  product.category
+].filter(Boolean).join(" ").toLowerCase();
+
+return searchableText.includes(search);
 
     return searchableText.includes(search);
   });
