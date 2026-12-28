@@ -7,9 +7,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 document.getElementById("year").textContent = new Date().getFullYear();
 
 let allProducts = [];
-let selectedCategory = "";
 
-// Show products using search and category filters
+// Show all products from every category
 function renderProducts(query = "") {
   const grid = document.getElementById("products-grid");
   const message = document.getElementById("search-message");
@@ -23,19 +22,13 @@ function renderProducts(query = "") {
       product.category
     ].filter(Boolean).join(" ").toLowerCase();
 
-    const matchesSearch = searchableText.includes(search);
-
-    const matchesCategory = !selectedCategory ||
-      String(product.category || "").trim().toLowerCase() ===
-      selectedCategory.trim().toLowerCase();
-
-    return matchesSearch && matchesCategory;
+    return searchableText.includes(search);
   });
 
   grid.innerHTML = "";
 
   if (filteredProducts.length === 0) {
-    grid.textContent = search || selectedCategory
+    grid.textContent = search
       ? "No matching products found."
       : "No products available yet.";
 
@@ -43,20 +36,9 @@ function renderProducts(query = "") {
     return;
   }
 
-  if (search && selectedCategory) {
-    message.textContent =
-      "Found " + filteredProducts.length +
-      " product(s) in " + selectedCategory + ".";
-  } else if (search) {
-    message.textContent =
-      "Found " + filteredProducts.length + " product(s).";
-  } else if (selectedCategory) {
-    message.textContent =
-      "Showing " + selectedCategory + " products (" +
-      filteredProducts.length + ").";
-  } else {
-    message.textContent = "";
-  }
+  message.textContent = search
+    ? "Found " + filteredProducts.length + " product(s)."
+    : "";
 
   filteredProducts.forEach(product => {
     const card = document.createElement("article");
@@ -136,7 +118,7 @@ function renderProducts(query = "") {
   });
 }
 
-// Load products from Supabase
+// Load all active products from Supabase
 async function loadProducts() {
   const grid = document.getElementById("products-grid");
 
@@ -175,36 +157,7 @@ searchInput.addEventListener("keydown", function(event) {
   }
 });
 
-// All Products button
-document.getElementById("all-products-button")
-  .addEventListener("click", function() {
-    selectedCategory = "";
-    searchInput.value = "";
-
-    document.querySelectorAll(".category-card")
-      .forEach(button => button.classList.remove("active"));
-
-    renderProducts("");
-  });
-
-// Category buttons
-document.querySelectorAll(".category-card")
-  .forEach(button => {
-    button.addEventListener("click", function() {
-      selectedCategory = this.dataset.category || "";
-
-      document.querySelectorAll(".category-card")
-        .forEach(item => item.classList.remove("active"));
-
-      this.classList.add("active");
-
-      renderProducts(searchInput.value);
-
-      document.getElementById("products")
-        .scrollIntoView({ behavior: "smooth" });
-    });
-  });
-
+// Load products
 loadProducts();
 
 // Product image full-screen viewer
