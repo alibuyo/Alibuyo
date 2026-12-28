@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
 
@@ -5,29 +6,41 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
-async function loadProducts() {
+let allProducts = [];
+
+// Show products and search results
+function renderProducts(query = "") {
   const grid = document.getElementById("products-grid");
+  const message = document.getElementById("search-message");
 
-  const { data, error } = await db
-    .from("products")
-    .select("id,name,price,description,image_url,category,stock_quantity")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
+  const search = query.trim().toLowerCase();
 
-  if (error) {
-    grid.textContent = "Products could not be loaded. Please try again.";
-    console.error(error);
-    return;
-  }
+  const filteredProducts = allProducts.filter(product => {
+    const searchableText = [
+      product.name,
+      product.description,
+      product.category
+    ].join(" ").toLowerCase();
 
-  if (!data || data.length === 0) {
-    grid.textContent = "No products available yet.";
-    return;
-  }
+    return searchableText.includes(search);
+  });
 
   grid.innerHTML = "";
 
-  data.forEach(product => {
+  if (filteredProducts.length === 0) {
+    grid.textContent = search
+      ? "No matching products found."
+      : "No products available yet.";
+
+    message.textContent = "";
+    return;
+  }
+
+  message.textContent = search
+    ? "Found " + filteredProducts.length + " product(s)."
+    : "";
+
+  filteredProducts.forEach(product => {
     const card = document.createElement("article");
     card.className = "product-card";
 
@@ -41,11 +54,14 @@ async function loadProducts() {
 
     const price = document.createElement("p");
     price.className = "product-price";
-    price.textContent = "PKR " + Number(product.price).toLocaleString("en-PK");
+    price.textContent = "PKR " +
+      Number(product.price).toLocaleString("en-PK");
+
     const delivery = document.createElement("p");
     delivery.textContent = "With Delivery";
     delivery.style.color = "#18794e";
     delivery.style.fontWeight = "bold";
+
     const description = document.createElement("p");
     description.textContent = product.description || "";
 
@@ -64,7 +80,8 @@ async function loadProducts() {
     const detailsLink = document.createElement("a");
     detailsLink.className = "details-button";
     detailsLink.textContent = "View Details";
-    detailsLink.href = "product.html?id=" + encodeURIComponent(product.id);
+    detailsLink.href =
+      "product.html?id=" + encodeURIComponent(product.id);
 
     let order;
 
@@ -89,7 +106,6 @@ async function loadProducts() {
       image,
       name,
       price,
-      price,
       delivery,
       description,
       category,
@@ -102,10 +118,50 @@ async function loadProducts() {
   });
 }
 
+// Load products from Supabase
+async function loadProducts() {
+  const grid = document.getElementById("products-grid");
+
+  const { data, error } = await db
+    .from("products")
+    .select("id,name,price,description,image_url,category,stock_quantity")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    grid.textContent = "Products could not be loaded. Please try again.";
+    console.error(error);
+    return;
+  }
+
+  allProducts = data || [];
+
+  const searchInput = document.getElementById("product-search");
+
+  renderProducts(searchInput.value);
+}
+
+// Search system
+const searchInput = document.getElementById("product-search");
+const searchButton = document.getElementById("search-button");
+
+searchInput.addEventListener("input", function() {
+  renderProducts(this.value);
+});
+
+searchButton.addEventListener("click", function() {
+  renderProducts(searchInput.value);
+});
+
+searchInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    renderProducts(searchInput.value);
+  }
+});
+
 loadProducts();
 
 // Product image full-screen viewer
-
 document.addEventListener("click", function(event) {
   const productImage = event.target.closest(
     "#products-grid .product-card img"
