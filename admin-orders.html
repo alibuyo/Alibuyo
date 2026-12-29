@@ -172,16 +172,36 @@ async function loadOrders(){
       card.append(verify,reject);
     }
 
-    // Mark confirmed order as completed
-    if(order.status==="Confirmed"){
-      const complete=el("button","Mark Completed");
+    // Shipping and delivery status controls
+if(order.status==="Confirmed"){
+  const ship=el("button","Mark Shipped");
 
-      complete.onclick=()=>updateOrder(order.id,{
-        status:"Completed"
-      });
+  ship.onclick=()=>updateOrder(order.id,{
+    status:"Shipped"
+  });
 
-      card.append(complete);
-    }
+  card.append(ship);
+}
+
+if(order.status==="Shipped"){
+  const delivered=el("button","Mark Delivered");
+
+  delivered.onclick=()=>updateOrder(order.id,{
+    status:"Delivered"
+  });
+
+  card.append(delivered);
+}
+
+if(order.status==="Delivered"){
+  const complete=el("button","Mark Completed");
+
+  complete.onclick=()=>updateOrder(order.id,{
+    status:"Completed"
+  });
+
+  card.append(complete);
+}
 
     // Delete individual order
     const deleteButton=el("button","Delete Order","reject");
