@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,245 +48,299 @@ h1{font-size:23px}
 </div>
 
 <script>
-const SUPABASE_URL = "https://kqszuasrabyztzxveyju.supabase.co";
-const SUPABASE_KEY = "sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL="https://kqszuasrabyztzxveyju.supabase.co";
+const SUPABASE_KEY="sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
 
-const PAYMENT_NAME = "Liaqat Ali";
-const PAYMENT_NUMBER = "03456820998";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const productArea = document.getElementById("product");
-let currentProduct = null;
+const PAYMENT_NAME="Liaqat Ali";
+const PAYMENT_NUMBER="03456820998";
 
-function make(tag, text, className){
-  const el = document.createElement(tag);
-  if(text !== undefined) el.textContent = text;
-  if(className) el.className = className;
+const productArea=document.getElementById("product");
+let currentProduct=null;
+
+function make(tag,text,className){
+  const el=document.createElement(tag);
+  if(text!==undefined) el.textContent=text;
+  if(className) el.className=className;
   return el;
 }
 
 async function loadProduct(){
-  const productId = new URLSearchParams(location.search).get("id");
+  const productId=new URLSearchParams(location.search).get("id");
 
   if(!productId){
-    productArea.textContent = "Product not found.";
+    productArea.textContent="Product not found.";
     return;
   }
 
-  const {data,error} = await db.from("products")
+  const {data,error}=await db.from("products")
     .select("id,name,price,description,image_url,category,stock_quantity")
     .eq("id",productId)
     .eq("is_active",true)
     .maybeSingle();
 
   if(error || !data){
-    productArea.textContent = "Product could not be found.";
+    productArea.textContent="Product could not be found.";
     return;
   }
 
-  currentProduct = data;
+  currentProduct=data;
   showProduct();
 }
 
 function showProduct(){
-  const data = currentProduct;
-  const stock = Number(data.stock_quantity ?? 0);
+  const data=currentProduct;
+  const stock=Number(data.stock_quantity??0);
 
-  const image = make("img",undefined,"product-image");
-  image.src = data.image_url;
-  image.alt = data.name;
-  image.onclick = ()=>{
-    document.getElementById("largeImage").src = data.image_url;
-    document.getElementById("viewer").style.display = "flex";
+  const image=make("img",undefined,"product-image");
+  image.src=data.image_url;
+  image.alt=data.name;
+
+  image.onclick=()=>{
+    document.getElementById("largeImage").src=data.image_url;
+    document.getElementById("viewer").style.display="flex";
   };
 
-  const details = document.createElement("div");
+  const details=document.createElement("div");
+
   details.append(
     make("h1",data.name),
     make("p","PKR "+Number(data.price).toLocaleString("en-PK"),"price"),
-    make("p",stock>0 ? "Available Stock: "+stock : "Out of Stock",stock>0 ? "stock" : "stock out-stock"),
-    make("p",data.description || "No description available.","description"),
-    make("p","Category: "+(data.category || "Other"),"category")
+    make("p",stock>0?"Available Stock: "+stock:"Out of Stock",stock>0?"stock":"stock out-stock"),
+    make("p",data.description||"No description available.","description"),
+    make("p","Category: "+(data.category||"Other"),"category")
   );
 
   if(stock>0){
     showOrderForm(details);
   }else{
-    const unavailable = make("p","This product is currently out of stock.","out-stock");
-    details.append(unavailable);
+    details.append(make("p","This product is currently out of stock.","out-stock"));
   }
 
   productArea.replaceChildren(image,details);
 }
 
 function showOrderForm(details){
-  const panel = make("div",undefined,"panel");
-  panel.append(make("h2","Place Your Order"));
+  const panel=make("div",undefined,"panel");
+  panel.append(make("h2","Your Order Details"));
 
-  const form = document.createElement("form");
+  const form=document.createElement("form");
 
   function addField(labelText,id,type,required=true){
-    const label = make("label",labelText);
-    const input = document.createElement("input");
-    input.id = id;
-    input.type = type;
-    input.required = required;
+    const label=make("label",labelText);
+    const input=document.createElement("input");
+
+    input.id=id;
+    input.type=type;
+    input.required=required;
+
     if(type==="number"){
-      input.min = "1";
-      input.step = "1";
-      input.max = String(currentProduct.stock_quantity);
-      input.value = "1";
+      input.min="1";
+      input.step="1";
+      input.max=String(currentProduct.stock_quantity);
+      input.value="1";
     }
+
     form.append(label,input);
     return input;
   }
 
   addField("Your Name","customerName","text");
   addField("Mobile Number","customerPhone","tel");
-  const address = document.createElement("textarea");
-  address.id = "customerAddress";
-  address.required = true;
-  address.placeholder = "Enter your complete delivery address";
+
+  const address=document.createElement("textarea");
+  address.id="customerAddress";
+  address.required=true;
+  address.placeholder="Enter your complete delivery address";
+
   form.append(make("label","Complete Address"),address);
 
-  const quantity = addField("Quantity","quantity","number");
-  const total = make("p","Total: PKR "+Number(currentProduct.price).toLocaleString("en-PK"));
-  total.style.fontWeight = "bold";
+  const quantity=addField("Quantity","quantity","number");
+
+  const total=make("p","Total: PKR "+Number(currentProduct.price).toLocaleString("en-PK"));
+  total.style.fontWeight="bold";
+
   quantity.addEventListener("input",()=>{
-    const q = Math.max(0,Number(quantity.value)||0);
-    total.textContent = "Total: PKR "+(q*Number(currentProduct.price)).toLocaleString("en-PK");
+    const q=Math.max(0,Number(quantity.value)||0);
+    total.textContent="Total: PKR "+(q*Number(currentProduct.price)).toLocaleString("en-PK");
   });
 
-  const submit = make("button","Place Order");
-  submit.type = "submit";
-  const message = make("p","");
-  message.id = "orderMessage";
+  const submit=make("button","Continue to Payment");
+  submit.type="submit";
+
+  const message=make("p","");
+  message.id="orderMessage";
 
   form.append(total,submit,message);
   panel.append(form);
   details.append(panel);
 
-  form.addEventListener("submit",async e=>{
+  form.addEventListener("submit",e=>{
     e.preventDefault();
-    submit.disabled = true;
-    message.textContent = "Submitting your order...";
 
-    try{
-      const q = Number(quantity.value);
-      if(!Number.isInteger(q) || q<1 || q>Number(currentProduct.stock_quantity)){
-        throw new Error("Please enter a valid quantity.");
-      }
+    const q=Number(quantity.value);
 
-      const {data,error} = await db.rpc("place_order",{
-        p_customer_name:document.getElementById("customerName").value.trim(),
-        p_customer_phone:document.getElementById("customerPhone").value.trim(),
-        p_customer_address:address.value.trim(),
-        p_product_id:currentProduct.id,
-        p_quantity:q
-      });
-
-      if(error) throw error;
-
-      const orderId = data;
-      message.textContent = "";
-
-      showPaymentForm(panel,orderId,q*Number(currentProduct.price));
-      form.remove();
-    }catch(err){
-      message.textContent = "Order error: "+err.message;
-      submit.disabled = false;
+    if(!Number.isInteger(q)||q<1||q>Number(currentProduct.stock_quantity)){
+      message.textContent="Please enter a valid quantity.";
+      return;
     }
+
+    const customer={
+      name:document.getElementById("customerName").value.trim(),
+      phone:document.getElementById("customerPhone").value.trim(),
+      address:address.value.trim(),
+      quantity:q
+    };
+
+    if(!customer.name||!customer.phone||!customer.address){
+      message.textContent="Please complete all required fields.";
+      return;
+    }
+
+    showPaymentForm(panel,customer,q*Number(currentProduct.price));
   });
 }
 
-function showPaymentForm(panel,orderId,amount){
+function showPaymentForm(panel,customer,amount){
   panel.replaceChildren();
-  panel.append(make("h2","Order Received"));
 
-  panel.append(make("p","Your Order Number: "+orderId));
-  panel.append(make("p","Please send the exact amount using Easypaisa."));
+  panel.append(
+    make("h2","Payment Method"),
+    make("p","Your order will be submitted after you provide your payment details.")
+  );
 
-  const payment = make("div",undefined,"panel");
+  const payment=make("div",undefined,"panel");
+
   payment.append(
     make("p","Account Name: "+PAYMENT_NAME),
     make("p","Easypaisa Number: "+PAYMENT_NUMBER),
     make("p","Amount: PKR "+amount.toLocaleString("en-PK"))
   );
 
-  const instruction = make("p","After sending the payment, enter your Transaction ID and upload your payment screenshot below.","note");
-  payment.append(instruction);
+  payment.append(
+    make("p","First send the exact payment to the Easypaisa number above. Then enter your Transaction ID and upload the payment screenshot.","note")
+  );
 
-  const form = document.createElement("form");
+  const form=document.createElement("form");
 
-  const idLabel = make("label","Easypaisa Transaction ID");
-  const transaction = document.createElement("input");
-  transaction.type = "text";
-  transaction.required = true;
-  transaction.placeholder = "Enter Transaction ID";
+  const idLabel=make("label","Easypaisa Transaction ID");
+  const transaction=document.createElement("input");
+  transaction.type="text";
+  transaction.required=true;
+  transaction.placeholder="Enter Transaction ID";
 
-  const fileLabel = make("label","Payment Screenshot");
-  const file = document.createElement("input");
-  file.type = "file";
-  file.accept = "image/jpeg,image/png,image/webp";
-  file.required = true;
+  const fileLabel=make("label","Payment Screenshot");
+  const file=document.createElement("input");
+  file.type="file";
+  file.accept="image/jpeg,image/png,image/webp";
+  file.required=true;
 
-  const button = make("button","Submit Payment Proof");
-  button.type = "submit";
+  const button=make("button","Submit Payment & Place Order");
+  button.type="submit";
 
-  const message = make("p","");
+  const message=make("p","");
+
   form.append(idLabel,transaction,fileLabel,file,button,message);
   payment.append(form);
   panel.append(payment);
 
+  let orderId=null;
+  let uploadedPath=null;
+
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    button.disabled = true;
-    message.textContent = "Uploading payment proof...";
+
+    button.disabled=true;
+    message.textContent="Processing payment details...";
 
     try{
-      const selected = file.files[0];
-      if(!selected) throw new Error("Please select your payment screenshot.");
+      const selected=file.files[0];
+
+      if(!selected){
+        throw new Error("Please select your payment screenshot.");
+      }
+
       if(!["image/jpeg","image/png","image/webp"].includes(selected.type)){
         throw new Error("Use JPG, PNG or WEBP image.");
       }
+
       if(selected.size>5*1024*1024){
         throw new Error("Image must be smaller than 5 MB.");
       }
 
-      const extension = selected.type==="image/png" ? "png" :
-        selected.type==="image/webp" ? "webp" : "jpg";
+      if(!transaction.value.trim()){
+        throw new Error("Please enter your Transaction ID.");
+      }
 
-      const path = orderId+"/"+Date.now()+"."+extension;
+      // Create the order only after payment details are submitted.
+      if(!orderId){
+        message.textContent="Creating your order...";
 
-      const {error:uploadError} = await db.storage
-        .from("payment-proofs")
-        .upload(path,selected,{contentType:selected.type,upsert:false});
+        const {data,error}=await db.rpc("place_order",{
+          p_customer_name:customer.name,
+          p_customer_phone:customer.phone,
+          p_customer_address:customer.address,
+          p_product_id:currentProduct.id,
+          p_quantity:customer.quantity
+        });
 
-      if(uploadError) throw uploadError;
+        if(error) throw error;
 
-      const {error:submitError} = await db.rpc("submit_payment_proof",{
+        orderId=data;
+      }
+
+      if(!uploadedPath){
+        const extension=selected.type==="image/png"?"png":
+          selected.type==="image/webp"?"webp":"jpg";
+
+        uploadedPath=orderId+"/"+Date.now()+"."+extension;
+
+        message.textContent="Uploading payment screenshot...";
+
+        const {error:uploadError}=await db.storage
+          .from("payment-proofs")
+          .upload(uploadedPath,selected,{
+            contentType:selected.type,
+            upsert:false
+          });
+
+        if(uploadError) throw uploadError;
+      }
+
+      message.textContent="Submitting payment details...";
+
+      const {error:submitError}=await db.rpc("submit_payment_proof",{
         p_order_id:orderId,
         p_transaction_id:transaction.value.trim(),
-        p_file_path:path
+        p_file_path:uploadedPath
       });
 
       if(submitError) throw submitError;
 
       form.remove();
-      panel.append(make("h3","Payment Details Submitted"));
-      panel.append(make("p","Your payment is awaiting verification. We will confirm your order after checking the payment."));
+
+      panel.append(
+        make("h3","Payment Details Submitted"),
+        make("p","Your Order Number: "+orderId),
+        make("p","Your payment is awaiting verification. Your order will be confirmed after the admin verifies your payment.")
+      );
+
     }catch(err){
-      message.textContent = "Error: "+err.message;
-      button.disabled = false;
+      message.textContent="Error: "+err.message;
+      button.disabled=false;
     }
   });
 }
 
-document.getElementById("closeViewer").onclick = ()=>{
-  document.getElementById("viewer").style.display = "none";
+document.getElementById("closeViewer").onclick=()=>{
+  document.getElementById("viewer").style.display="none";
 };
-document.getElementById("viewer").onclick = e=>{
-  if(e.target.id==="viewer") e.currentTarget.style.display = "none";
+
+document.getElementById("viewer").onclick=e=>{
+  if(e.target.id==="viewer"){
+    e.currentTarget.style.display="none";
+  }
 };
 
 loadProduct();
