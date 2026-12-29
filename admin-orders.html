@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,10 +56,12 @@ function el(tag,text,className){
 
 async function checkAdmin(){
   const {data:{user},error}=await db.auth.getUser();
+
   if(error || !user || user.id!==ADMIN_UID){
     location.href="admin.html";
     return false;
   }
+
   message.textContent="Admin access verified.";
   await loadOrders();
   return true;
@@ -72,6 +73,7 @@ async function loadOrders(){
 
   const {data,error}=await db.from("orders")
     .select("*")
+    .neq("payment_status","Awaiting Payment")
     .order("created_at",{ascending:false});
 
   if(error){
@@ -80,7 +82,7 @@ async function loadOrders(){
   }
 
   if(!data || data.length===0){
-    message.textContent="No orders received yet.";
+    message.textContent="No payment submissions received yet.";
     return;
   }
 
@@ -88,7 +90,9 @@ async function loadOrders(){
 
   for(const order of data){
     const card=el("section",undefined,"card");
+
     card.append(el("h2","Order #"+order.id));
+
     const info=el("div",undefined,"info");
 
     info.append(
@@ -98,40 +102,69 @@ async function loadOrders(){
       el("p","Product: "+(order.product_name||"")),
       el("p","Unit Price: PKR "+Number(order.unit_price||0).toLocaleString("en-PK")),
       el("p","Quantity: "+order.quantity),
-      el("p","Total: PKR "+Number(order.total_amount||0).toLocaleString("en-PK")),
+      el("p","Total: PKR "+Number(order.total_amount||Number(order.unit_price||0)*Number(order.quantity||0)).toLocaleString("en-PK")),
       el("p","Order Status: "+order.status,"status"),
       el("p","Payment Status: "+(order.payment_status||"Awaiting Payment"),"status"),
       el("p","Transaction ID: "+(order.transaction_id||"Not submitted")),
       el("p","Date: "+(order.created_at?new Date(order.created_at).toLocaleString():""))
     );
+
     card.append(info);
 
     if(order.payment_proof_path){
       const proof=el("button","View Payment Screenshot");
+
       proof.onclick=async()=>{
         proof.disabled=true;
+
         const {data,error}=await db.storage
           .from("payment-proofs")
           .createSignedUrl(order.payment_proof_path,300);
+
         proof.disabled=false;
+
         if(error){
           alert("Could not open screenshot: "+error.message);
           return;
         }
+
         window.open(data.signedUrl,"_blank");
       };
+
       card.append(proof);
     }
 
+    // Verify payment and deduct stock exactly once
     if(order.payment_status==="Submitted" && order.status==="Pending"){
+
       const verify=el("button","Verify Payment & Confirm Order");
-      verify.onclick=()=>updateOrder(order.id,{
-        payment_status:"Verified",
-        paid_at:new Date().toISOString(),
-        status:"Confirmed"
-      });
+
+      verify.onclick=async()=>{
+        if(!confirm("Verify this payment and confirm the order? Stock will be deducted.")){
+          return;
+        }
+
+        verify.disabled=true;
+        message.textContent="Verifying payment and updating stock...";
+
+        const {data,error}=await db.rpc(
+          "verify_payment_and_confirm_order",
+          {p_order_id:order.id}
+        );
+
+        if(error){
+          alert("Verification failed: "+error.message);
+          verify.disabled=false;
+          message.textContent="Payment verification failed.";
+          return;
+        }
+
+        alert(data||"Payment verified and order confirmed.");
+        await loadOrders();
+      };
 
       const reject=el("button","Reject Payment","reject");
+
       reject.onclick=()=>updateOrder(order.id,{
         payment_status:"Rejected"
       });
@@ -139,49 +172,24 @@ async function loadOrders(){
       card.append(verify,reject);
     }
 
+    // Mark confirmed order as completed
     if(order.status==="Confirmed"){
       const complete=el("button","Mark Completed");
+
       complete.onclick=()=>updateOrder(order.id,{
         status:"Completed"
       });
+
       card.append(complete);
-    }
-
-    if (
-      order.status === "Pending" &&
-      order.payment_status === "Awaiting Payment" &&
-      !order.transaction_id &&
-      !order.payment_proof_path
-    ) {
-      const cancel = el("button", "Cancel Order", "reject");
-
-      cancel.onclick = async () => {
-        if (!confirm("Cancel this order and restore stock?")) return;
-
-        cancel.disabled = true;
-
-        const { data, error } = await db.rpc("cancel_order", {
-          p_order_id: order.id
-        });
-
-        if (error) {
-          alert("Cancel failed: " + error.message);
-          cancel.disabled = false;
-          return;
-        }
-
-        alert(data);
-        await loadOrders();
-      };
-
-      card.append(cancel);
     }
 
     // Delete individual order
     const deleteButton=el("button","Delete Order","reject");
 
     deleteButton.onclick=async()=>{
-      if(!confirm("Are you sure you want to permanently delete this order?")) return;
+      if(!confirm("Are you sure you want to permanently delete this order?")){
+        return;
+      }
 
       deleteButton.disabled=true;
 
@@ -226,10 +234,12 @@ async function deleteAllOrders(){
   await loadOrders();
 }
 
+// Update rejected or completed orders
 async function updateOrder(id,changes){
   if(!confirm("Are you sure you want to update this order?")) return;
 
   message.textContent="Updating order...";
+
   const {error}=await db.from("orders")
     .update(changes)
     .eq("id",id);
