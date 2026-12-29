@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Your Order - Liaqati</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#f5f7f6;font-family:Arial,sans-serif;color:#222}
+header{text-align:center;margin:15px auto 25px}
+.logo{font-size:28px;font-weight:bold;color:#18794e;text-decoration:none}
+.logo span{color:#f0a323}
+.card{max-width:500px;margin:20px auto;background:white;padding:22px;border-radius:12px;box-shadow:0 2px 10px #00000012}
+h2{color:#18794e;text-align:center}
+p{line-height:1.6}
+label{display:block;margin-top:14px;font-weight:bold}
+input{width:100%;padding:13px;margin-top:7px;border:1px solid #ccc;border-radius:7px;font-size:15px}
+button{width:100%;padding:13px;margin-top:18px;background:#18794e;color:white;border:0;border-radius:7px;font-size:16px;font-weight:bold}
+#result{margin-top:20px;line-height:1.8;overflow-wrap:anywhere}
+.status{font-weight:bold;color:#18794e;font-size:18px}
+.error{color:#b83232}
+.home{text-align:center;margin-top:20px}
+.home a{color:#18794e}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">Liaqati<span>.</span></a>
+</header>
+
+<div class="card">
+<h2>Track Your Order</h2>
+<p>Enter your Order ID and the same mobile number used when placing your order.</p>
+
+<label>Order ID</label>
+<input id="orderId" placeholder="Enter your order ID">
+
+<label>Mobile Number</label>
+<input id="phone" type="tel" placeholder="03XXXXXXXXX">
+
+<button id="trackBtn" onclick="trackOrder()">Track My Order</button>
+
+<div id="result"></div>
+
+<div class="home">
+<a href="index.html">← Back to Home</a>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://kqszuasrabyztzxveyju.supabase.co";
+const SUPABASE_KEY="sb_publishable_6Ya7mrvaqMflCOpCVfBVLA_yZ74T1PV";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function trackOrder(){
+ const id=document.getElementById("orderId").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const result=document.getElementById("result");
+ const btn=document.getElementById("trackBtn");
+
+ result.textContent="";
+
+ if(!id || !phone){
+  result.innerHTML='<p class="error">Please enter both Order ID and mobile number.</p>';
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="Checking...";
+
+ const {data,error}=await db.rpc("get_order_tracking",{
+  p_order_id:id,
+  p_customer_phone:phone
+ });
+
+ btn.disabled=false;
+ btn.textContent="Track My Order";
+
+ if(error){
+  result.innerHTML='<p class="error">Could not check order. Please try again.</p>';
+  return;
+ }
+
+ if(!data || data.length===0){
+  result.innerHTML='<p class="error">Order not found. Please check your Order ID and mobile number.</p>';
+  return;
+ }
+
+ const o=data[0];
+
+ const statuses={
+  "Pending":"Order received / Payment pending",
+  "Confirmed":"Order confirmed",
+  "Shipped":"Order has been shipped",
+  "Delivered":"Order delivered",
+  "Cancelled":"Order cancelled",
+  "Completed":"Order completed"
+ };
+
+ const date=o.order_date ? new Date(o.order_date).toLocaleString() : "Not available";
+ const total=Number(o.total_amount||0).toLocaleString("en-PK");
+
+ result.innerHTML=`
+  <hr>
+  <h3>Order Details</h3>
+  <p><b>Order ID:</b> ${escapeHTML(o.order_id)}</p>
+  <p><b>Product:</b> ${escapeHTML(o.product_name)}</p>
+  <p><b>Quantity:</b> ${Number(o.quantity)||0}</p>
+  <p><b>Total:</b> PKR ${total}</p>
+  <p><b>Payment:</b> ${escapeHTML(o.payment_status)}</p>
+  <p class="status">Status: ${escapeHTML(statuses[o.order_status]||o.order_status)}</p>
+  <p><b>Order Date:</b> ${escapeHTML(date)}</p>
+ `;
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+ });
+}
+</script>
+</body>
+</html>
