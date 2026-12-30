@@ -198,6 +198,22 @@ We aim to make online shopping simple and convenient for everyone.
 <a href="https://wa.me/923456820998" target="_blank" rel="noopener" class="primary-button">
 Contact us on WhatsApp
 </a>
+<button type="button" id="enable-push"
+style="padding:12px 18px;background:#18794e;color:white;border:0;border-radius:7px;margin:10px;font-size:15px;">
+Enable Notifications
+</button>
+
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+OneSignalDeferred.push(function(OneSignal) {
+  const button = document.getElementById("enable-push");
+
+  button.addEventListener("click", function() {
+    OneSignal.Slidedown.promptPush({force:true});
+  });
+});
+</script>
 </section>
 
 </main>
