@@ -73,7 +73,7 @@ async function loadOrders(){
 
   const {data,error}=await db.from("orders")
     .select("*")
-    .neq("payment_status","Awaiting Payment")
+
     .order("created_at",{ascending:false});
 
   if(error){
