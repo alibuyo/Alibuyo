@@ -1,18 +1,20 @@
-LIAQATI WEBSITE — STARTER VERSION
+ALIBUYO WEBSITE — ONLINE MARKETPLACE
 
 Files:
-- index.html: website page
-- style.css: design and layout
-- script.js: small page script
 
-This is an initial static homepage for the Liaqati brand.
-It is not yet a complete online store or multi-vendor marketplace.
-It currently has no product database, shopping cart, checkout, payment processing,
-customer accounts, seller accounts, inventory management, or digital-download delivery.
+- index.html: Main website page
+- style.css: Website design and layout
+- script.js: Website functionality
+- admin.html: Admin login
+- admin-products.html: Product management
+- admin-orders.html: Order management
+- product.html: Product details and ordering
+- category.html: Category products
+- track-order.html: Order tracking
 
-Next step:
-Upload all four files to the root of your GitHub repository named Liaqati.
-Then enable GitHub Pages in the repository Settings.
+ALIBUYO is an online marketplace for physical and digital products.
 
-The email address shown on the page is a placeholder and should be replaced
-with a real contact address before publishing.
+The website uses GitHub Pages for hosting and Supabase for product and order management.
+
+Brand Tagline:
+A Marketplace for Everyone.
