@@ -203,7 +203,7 @@ if(order.status==="Delivered"){
   card.append(complete);
 }
 // Admin Cancel Order Button
-if(order.status === "Pending") {
+if(order.status === "Pending" || order.status === "Confirmed") {
   const cancelButton = el("button", "Cancel Order", "reject");
 
   cancelButton.onclick = async () => {
