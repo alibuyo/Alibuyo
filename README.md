@@ -1,2 +1,2 @@
-# Liaqati
-Liaqati - An online marketplace for physical and digital products.
+# ALIBUYO
+ALIBUYO - An online marketplace for physical and digital products.
