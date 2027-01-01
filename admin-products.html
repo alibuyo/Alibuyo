@@ -5,7 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALIBUYO - Manage Products</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
 <style>
 *{box-sizing:border-box}
@@ -40,13 +42,22 @@ button:disabled{opacity:.6}
 <div class="panel">
 <h1>ALIBUYO Admin</h1>
 <p>Manage your store products.</p>
+
 <button class="logout" id="logout">Logout</button>
+
+<button type="button" id="enableAdminPush" style="background:#18794e">
+Enable Admin Notifications
+</button>
+
+<p id="pushMessage" style="font-size:13px;overflow-wrap:anywhere"></p>
 </div>
+
 <button type="button"
 onclick="window.location.href='admin-orders.html'"
 style="background:#18794e">
 Orders Management
 </button>
+
 <div class="panel">
 <h2 id="formTitle">Add New Product</h2>
 
@@ -82,7 +93,7 @@ Enter the number of items available.
 <label>Product Photo</label>
 <input id="image" type="file" accept="image/*">
 
-<p id="imageNote" style="font-size:13px;color:#68716a">
+<p style="font-size:13px;color:#68716a">
 For a new product, select a photo. When editing, leave empty to keep the existing photo.
 </p>
 
@@ -123,6 +134,74 @@ async function checkAdmin(){
   }
 
   return true;
+}
+
+// Admin-only OneSignal setup
+async function setupAdminNotifications(){
+
+  const pushMessage = document.getElementById("pushMessage");
+  const button = document.getElementById("enableAdminPush");
+
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+  window.OneSignalDeferred.push(async function(OneSignal){
+
+    try{
+
+      await OneSignal.init({
+        appId: "b2b3d2c5-a362-4ef7-9424-5491163260aa"
+      });
+
+      button.addEventListener("click",async function(){
+
+        button.disabled = true;
+        pushMessage.textContent = "Please wait...";
+
+        try{
+
+          if(!OneSignal.Notifications.isPushSupported()){
+            throw new Error("Push notifications are not supported by this browser.");
+          }
+
+          if(!OneSignal.Notifications.permission){
+            await OneSignal.Notifications.requestPermission();
+          }
+
+          if(!OneSignal.Notifications.permission){
+            throw new Error("Please allow notifications in Chrome.");
+          }
+
+          await OneSignal.User.PushSubscription.optIn();
+
+          const subscriptionId = OneSignal.User.PushSubscription.id;
+
+          if(!subscriptionId){
+            throw new Error("Subscription ID not available. Please try again.");
+          }
+
+          pushMessage.textContent =
+            "Notifications enabled. Subscription ID: " + subscriptionId;
+
+        }catch(error){
+
+          pushMessage.textContent = "Error: " + error.message;
+
+        }finally{
+
+          button.disabled = false;
+
+        }
+
+      });
+
+    }catch(error){
+
+      console.error("OneSignal initialization error:",error);
+      pushMessage.textContent = "OneSignal initialization failed.";
+
+    }
+
+  });
 }
 
 function resetForm(){
@@ -369,7 +448,10 @@ document.getElementById("logout").addEventListener("click",async()=>{
 });
 
 checkAdmin().then(ok=>{
-  if(ok) loadProducts();
+  if(ok){
+    loadProducts();
+    setupAdminNotifications();
+  }
 });
 </script>
 </body>
