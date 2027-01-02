@@ -197,7 +197,7 @@ async function setupAdminNotifications(){
     }catch(error){
 
       console.error("OneSignal initialization error:",error);
-      pushMessage.textContent = "OneSignal initialization failed.";
+      pushMessage.textContent = "OneSignal initialization failed: " + (error?.message || String(error));
 
     }
 
