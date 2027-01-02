@@ -149,8 +149,12 @@ async function setupAdminNotifications(){
     try{
 
       await OneSignal.init({
-        appId: "b2b3d2c5-a362-4ef7-9424-5491163260aa"
-      });
+  appId: "b2b3d2c5-a362-4ef7-9424-5491163260aa",
+  serviceWorkerPath: "Alibuyo/OneSignalSDKWorker.js",
+  serviceWorkerParam: {
+    scope: "/Alibuyo/"
+  }
+});
 
       button.addEventListener("click",async function(){
 
